@@ -4,21 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Platinum — Créateur d'apps web par IA</title>
-    <meta name="description" content="Platinum est un créateur d'applications web par IA : décrivez votre idée en français, il génère, modifie et corrige votre application HTML/CSS/JS en direct dans votre navigateur.">
-    <link rel="canonical" href="https://samuelinbiz-eng.github.io/Platinum/">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Platinum">
-    <meta property="og:title" content="Platinum — Créateur d'apps web par IA">
-    <meta property="og:description" content="Décrivez votre idée en français : l'IA crée votre application web en direct dans votre navigateur.">
-    <meta property="og:url" content="https://samuelinbiz-eng.github.io/Platinum/">
-    <meta property="og:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Platinum — Créateur d'apps web par IA">
-    <meta name="twitter:description" content="Décrivez votre idée en français : l'IA crée votre application web en direct dans votre navigateur.">
-    <meta name="twitter:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
-    <meta name="theme-color" content="#ffffff">
-    <link rel="icon" type="image/png" href="assets/favicon.png">
-    <link rel="apple-touch-icon" href="assets/favicon.png">
     
     <!-- Importation de la police Quicksand (Andrew Paglinawan) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -138,6 +123,10 @@
         .animate-platinum-float {
             animation: platinumFloat 5.5s ease-in-out infinite;
         }
+
+        .animate-preview-float {
+            animation: platinumFloat 6.5s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="flex flex-col justify-between antialiased">
@@ -147,7 +136,7 @@
         <a href="#" aria-label="Platinum Accueil" class="flex items-center shrink-0">
             <img 
                 id="header-rect-logo"
-                src="assets/logo.png" 
+                src="https://plain-weur-prod-public.komododecks.com/202612/09/nzAT9KtArtg5lU2fD3tG/image.png" 
                 alt="Platinum" 
                 class="platinum-logo h-10 sm:h-12 md:h-14 w-auto max-w-[165px] sm:max-w-[230px] object-contain block"
                 onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');"
@@ -216,7 +205,7 @@
                     <div id="float-tilt-target" class="w-full h-full flex items-center justify-center transition-transform duration-200 ease-out">
                         <img 
                             id="main-emblem-logo"
-                            src="assets/mascot.png" 
+                            src="https://plain-weur-prod-public.komododecks.com/202612/09/SfojEWCnngq5ImMHcavo/image.png" 
                             alt="Emblème Platinum" 
                             class="platinum-logo w-48 h-48 sm:w-60 sm:h-60 lg:w-72 lg:h-72 object-contain block animate-platinum-float"
                             onerror="this.style.display='none'; document.getElementById('emblem-logo-fallback').classList.remove('hidden');"
@@ -239,6 +228,21 @@
         <span>© 2026 Platinum</span>
         <span>samuel.inbiz@gmail.com</span>
     </footer>
+
+    <!-- APERÇU DE L'INTERFACE EN BAS DE TOUT -->
+    <section aria-label="Aperçu de l'interface" class="w-full max-w-6xl mx-auto px-5 sm:px-10 pt-2 pb-10">
+        <div id="preview-tilt-zone" class="w-full" style="perspective: 1100px;">
+            <div id="preview-tilt-target" class="w-full transition-transform duration-200 ease-out">
+                <img
+                    id="interface-preview-img"
+                    src="https://plain-weur-prod-public.komododecks.com/202612/09/zdxOWq9InX05BZyezqQp/image.png"
+                    alt="Aperçu de l'interface Platinum"
+                    class="w-full h-auto rounded-3xl object-contain block animate-preview-float"
+                    onerror="this.src='https://placehold.co/1280x720/000000/FFFFFF?text=Apercu+Platinum';"
+                >
+            </div>
+        </div>
+    </section>
 
     <!-- MODALE À SAVOIR -->
     <div id="about-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--overlay-bg);" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -376,6 +380,8 @@
             const contactStatus = document.getElementById('contact-status');
             const tiltZone = document.getElementById('tilt-zone');
             const floatTiltTarget = document.getElementById('float-tilt-target');
+            const previewTiltZone = document.getElementById('preview-tilt-zone');
+            const previewTiltTarget = document.getElementById('preview-tilt-target');
 
             function applyTheme(theme) {
                 const safeTheme = theme === 'dark' ? 'dark' : 'light';
@@ -576,6 +582,21 @@
 
                 tiltZone.addEventListener('mouseleave', () => {
                     floatTiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                });
+            }
+
+            // Animation d'inclinaison subtile au pointeur sur l'aperçu (comme le logo)
+            if (previewTiltZone && previewTiltTarget) {
+                previewTiltZone.addEventListener('mousemove', (e) => {
+                    const rect = previewTiltZone.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+                    previewTiltTarget.style.transform = `rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 4).toFixed(2)}deg)`;
+                });
+
+                previewTiltZone.addEventListener('mouseleave', () => {
+                    previewTiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg)';
                 });
             }
         });
