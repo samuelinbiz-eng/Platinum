@@ -142,6 +142,15 @@
         .animate-preview-float {
             animation: platinumFloat 6.5s ease-in-out infinite;
         }
+
+        .count-badge {
+            vertical-align: middle;
+            border-radius: 4px;
+        }
+
+        html[data-theme="dark"] .count-badge {
+            filter: invert(1);
+        }
     </style>
 </head>
 <body class="flex flex-col justify-between antialiased">
@@ -204,6 +213,7 @@
                     <button type="button" id="download-btn" class="btn-capsule-primary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
                         <span>Download</span>
                         <span id="downloads-count" style="opacity:.55;">–</span>
+                        <img id="dl-badge" class="count-badge" style="display:none;height:15px;" alt="">
                     </button>
                     <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html" target="_blank" rel="noopener noreferrer" id="appweb-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center justify-center">
                         AppWeb
@@ -241,7 +251,7 @@
 
     <!-- COMPTEUR DE VISITES -->
     <section aria-label="Compteur de visites" class="w-full text-center pb-4">
-        <p class="text-2xl sm:text-3xl font-bold" style="color: var(--fg-main);"><span id="visits-count">–</span> <span class="text-base sm:text-lg font-semibold" style="color: var(--fg-muted);">visites</span></p>
+        <p class="text-2xl sm:text-3xl font-bold" style="color: var(--fg-main);"><span id="visits-count">–</span> <span id="visits-label" class="text-base sm:text-lg font-semibold" style="color: var(--fg-muted);">visites</span> <img id="visits-badge" class="count-badge" style="display:none;height:40px;" alt="visites"></p>
     </section>
 
     <!-- PIED DE PAGE DISCRET -->
@@ -443,11 +453,11 @@
             }
 
             async function counterapi(op, key) {
-                const action = op === 'hit' ? 'up' : 'count';
-                const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NS}/${key}/${action}`);
+                const path = op === 'hit' ? `${COUNTER_NS}/${key}/up` : `${COUNTER_NS}/${key}/`;
+                const res = await fetch(`https://api.counterapi.dev/v2/${path}`);
                 if (!res.ok) throw new Error('counterapi indisponible');
                 const data = await res.json();
-                return Number(data.count || 0);
+                return Number(data.count ?? data.value ?? 0);
             }
 
             async function counter(op, key) {
@@ -463,22 +473,61 @@
                 if (downloadsCount) downloadsCount.textContent = fmt(counterState.downloads);
             }
 
-            renderCounters();
-            Promise.all([counter('hit', 'visits'), counter('get', 'downloads')])
-                .then(([v, d]) => {
-                    counterState.visits = v;
-                    counterState.downloads = d;
-                    renderCounters();
-                })
-                .catch(() => {});
+            let badgeMode = false;
+            const BADGE_BASE = 'https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=';
+            const BADGE_STYLE = '&count_bg=%23FFFFFF&count_color=%23000000&title_bg=%23000000&title_color=%23FFFFFF&edge_flat=false';
+            const badge = (id) => document.getElementById(id);
 
-            function bumpDownloads() {
-                counter('hit', 'downloads')
+            function showVisitsBadge() {
+                const img = badge('visits-badge');
+                if (img && !img.getAttribute('src')) {
+                    img.src = BADGE_BASE + encodeURIComponent('https://samuelinbiz-eng.github.io/Platinum/#visites') + '&title=visites' + BADGE_STYLE + '&t=' + Date.now();
+                    img.style.display = 'inline-block';
+                }
+                if (visitsCount) visitsCount.style.display = 'none';
+                const label = document.getElementById('visits-label');
+                if (label) label.style.display = 'none';
+            }
+
+            function showDlBadge() {
+                const img = badge('dl-badge');
+                if (img) {
+                    img.src = BADGE_BASE + encodeURIComponent('https://samuelinbiz-eng.github.io/Platinum/#download') + '&title=' + BADGE_STYLE + '&t=' + Date.now();
+                    img.style.display = 'inline';
+                }
+                if (downloadsCount) downloadsCount.style.display = 'none';
+            }
+
+            function refreshVisits() {
+                counter('hit', 'visits')
+                    .then((v) => {
+                        counterState.visits = v;
+                        renderCounters();
+                    })
+                    .catch(showVisitsBadge);
+            }
+
+            function refreshDownloads(hit) {
+                counter(hit ? 'hit' : 'get', 'downloads')
                     .then((d) => {
                         counterState.downloads = d;
                         renderCounters();
                     })
-                    .catch(() => {});
+                    .catch(() => {
+                        badgeMode = true;
+                    });
+            }
+
+            renderCounters();
+            refreshVisits();
+            refreshDownloads(false);
+
+            function bumpDownloads() {
+                if (badgeMode) {
+                    showDlBadge();
+                    return;
+                }
+                refreshDownloads(true);
             }
 
             function openContactModal() {
