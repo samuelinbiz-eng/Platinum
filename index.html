@@ -212,6 +212,7 @@
                     </button>
                 </div>
                 <p id="download-status" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-muted);"></p>
+                <p id="counters" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-subtle);"><span id="visits-count">0</span> visites · <span id="downloads-count">0</span> téléchargements</p>
             </div>
 
             <!-- Emblème principal flottant directement sur l'arrière-plan (aucun cadre, bordure ou ombre) -->
@@ -423,6 +424,46 @@
                 });
             }
 
+            const COUNTER_NS = 'samuelinbiz-platinum';
+            const countersEl = document.getElementById('counters');
+            const visitsCount = document.getElementById('visits-count');
+            const downloadsCount = document.getElementById('downloads-count');
+            const counterState = { visits: 0, downloads: 0 };
+            const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
+
+            async function counter(op, key) {
+                const res = await fetch(`https://abacus.jasoncameron.dev/${op}/${COUNTER_NS}/${key}`);
+                if (!res.ok) throw new Error('counter indisponible');
+                const data = await res.json();
+                return Number(data.value || 0);
+            }
+
+            function renderCounters() {
+                if (!countersEl) return;
+                if (visitsCount) visitsCount.textContent = fmt(counterState.visits);
+                if (downloadsCount) downloadsCount.textContent = fmt(counterState.downloads);
+                countersEl.classList.remove('hidden');
+            }
+
+            if (countersEl) {
+                Promise.all([counter('hit', 'visits'), counter('get', 'downloads')])
+                    .then(([v, d]) => {
+                        counterState.visits = v;
+                        counterState.downloads = d;
+                        renderCounters();
+                    })
+                    .catch(() => {});
+            }
+
+            function bumpDownloads() {
+                counter('hit', 'downloads')
+                    .then((d) => {
+                        counterState.downloads = d;
+                        renderCounters();
+                    })
+                    .catch(() => {});
+            }
+
             function openContactModal() {
                 closeAboutModal();
                 if (!contactModal) return;
@@ -468,6 +509,7 @@
 
             if (downloadBtn) {
                 downloadBtn.addEventListener('click', () => {
+                    bumpDownloads();
                     try {
                         const starterContent = `<!DOCTYPE html>
 <html lang="fr">
