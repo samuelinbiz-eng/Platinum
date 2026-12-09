@@ -1213,10 +1213,12 @@ async function executeTool(name, args, code) {
 
 /* ── Génération et modification réelles ── */
 const SYS_GEN = [
-  'Tu es un développeur front-end. Tu produis UN SEUL fichier HTML complet, avec CSS et JavaScript inline.',
+  'Tu es un développeur front-end senior. Tu produis UN SEUL fichier HTML complet, avec CSS et JavaScript inline.',
   'Réponds uniquement par un bloc ```html, sans explication.',
-  'Aucune ressource externe, aucun fetch, pas de localStorage, sessionStorage, alert, confirm ni prompt.',
+  'Tu peux charger des bibliothèques et polices depuis des CDN publics (cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com, fonts.googleapis.com) et appeler des API publiques sans clé avec fetch.',
+  'Pas de localStorage, sessionStorage, alert, confirm ni prompt.',
   'Interface en français, mobile d\'abord, coins arrondis, thème clair et sombre via des variables CSS.',
+  'Suis le PLAN fourni : respecte la structure HTML et les données indiquées.',
   'Chaque id utilisé en JavaScript existe dans le HTML. Chaque fonction appelée par onclick est définie.',
   'Le code doit marcher dès le chargement et gérer le champ vide.'
 ].join('\n');
@@ -1226,7 +1228,7 @@ async function generateCode(prompt, spec) {
   const raw = await aiChat([
     { role: 'system', content: SYS_GEN },
     { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) }
-  ], { role: 'strong', temp: 0.3, max: 8000 });
+  ], { role: 'strong', temp: 0.3, max: 16000 });
   const html = extractHtml(raw);
   workNote('Génération du fichier', html.split('\n').length + ' lignes reçues');
   return html;
@@ -1256,9 +1258,9 @@ async function editCode(code, instruction) {
 async function fullFix(code, instruction) {
   workNote('Réécriture du fichier', 'la modification ciblée n\'a pas pu s\'appliquer');
   const raw = await aiChat([
-    { role: 'system', content: 'Tu modifies une application HTML. Réponds UNIQUEMENT par le fichier complet dans ```html. Garde les fonctions existantes. Pas de localStorage, alert, ni ressource externe.' },
+    { role: 'system', content: 'Tu modifies une application HTML. Réponds UNIQUEMENT par le fichier complet dans ```html. Garde les fonctions existantes. Les CDN publics déjà utilisés sont conservés. Pas de localStorage, sessionStorage, alert, confirm ni prompt.' },
     { role: 'user', content: instruction + '\n\nFICHIER :\n' + code }
-  ], { role: 'strong', temp: 0.2, max: 8000 });
+  ], { role: 'strong', temp: 0.2, max: 16000 });
   const html = extractHtml(raw);
   workNote('Réécriture du fichier', html.split('\n').length + ' lignes');
   return html;
@@ -1318,9 +1320,9 @@ async function makeSpec(prompt) {
   const task = createTask(prompt);
   task.state = 'planning';
   const raw = await aiChat([
-    { role: 'system', content: 'Produis un PLAN JSON : {"titre":"","fonctions":[],"etats":[],"interactions":[],"cas_limites":[],"criteres":[]}. 3-6 fonctions concrètes.' },
+    { role: 'system', content: 'Produis un PLAN JSON détaillé : {"titre":"","description":"","fonctions":[6 à 10 fonctions concrètes],"structure_html":["blocs principaux du fichier"],"donnees":["données à manipuler"],"etats":[],"interactions":[],"cas_limites":[],"criteres":["critères de qualité vérifiables"]}. Sois précis et adapté à la demande.' },
     { role: 'user', content: prompt }
-  ], { role: 'fast', temp: 0.2, max: 800 });
+  ], { role: 'fast', temp: 0.2, max: 2000 });
   try {
     const s = parseJson(raw);
     s.fonctions = s.fonctions || [prompt];
@@ -1383,6 +1385,9 @@ async function aiChat(messages, opt) {
       await new Promise(r => setTimeout(r, 2500));
       return aiChat(messages, Object.assign({}, opt, { _retried: true }));
     }
+    if (e.status === 400 && !opt._tokenRetried && /max_?tokens|token/i.test(e.message || '') && (opt.max || 8000) > 4000) {
+      return aiChat(messages, Object.assign({}, opt, { _tokenRetried: true, max: Math.floor((opt.max || 8000) / 2) }));
+    }
     const fb = PROVIDERS[provider].fallback;
     const modelIssue = e.status === 400 && /model/i.test(e.message);
     const retry = fb && fb !== model && (modelIssue || e.status === 404 || e.status === 429 || e.status === 204 || e.status >= 500);
@@ -1423,12 +1428,13 @@ function applyEdits(code, edits) {
 function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
 /* Validation & réparation (conservées et adaptées) */
+const CDN_OK = /https?:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\b/i;
 const BAN = [
   [/localStorage|sessionStorage|indexedDB/, "Stockage navigateur interdit."],
   [/\b(?:alert|confirm|prompt)\s*\(/, "alert/confirm/prompt interdits."],
-  [/(?:src|href)\s*=\s*["']https?:/i, "Ressource externe interdite."],
-  [/@import|url\(\s*["']?https?:/i, "CSS externe interdit."],
-  [/\bfetch\s*\(|XMLHttpRequest|WebSocket/, "Requêtes réseau interdites."],
+  [/(?:src|href)\s*=\s*["']https?:/i, "Ressource externe hors CDN autorisé."],
+  [/@import|url\(\s*["']?https?:/i, "CSS externe hors CDN autorisé."],
+  [/XMLHttpRequest|WebSocket/, "XMLHttpRequest/WebSocket interdits."],
   [/\beval\s*\(|document\.write\s*\(/, "eval/document.write interdits."]
 ];
 function validateCode(html) {
@@ -1442,7 +1448,9 @@ function validateCode(html) {
     try { new Function(code); }
     catch (e) { out.push('Erreur de syntaxe JS (script ' + (i + 1) + ') : ' + e.message); }
   });
-  BAN.forEach(([re, msg]) => { if (re.test(html)) out.push(msg); });
+  const stripped = html.replace(/(?:src|href)\s*=\s*["'](https?:[^"']+)["']/gi, (m, u) => CDN_OK.test(u) ? '' : m)
+                       .replace(/(?:@import|url\(\s*["']?)(https?:[^)"'\s;]+)/gi, (m, u) => CDN_OK.test(u) ? '' : m);
+  BAN.forEach(([re, msg]) => { if (re.test(stripped)) out.push(msg); });
   return [...new Set(out)];
 }
 async function checkAll(code, spec) {
@@ -1463,7 +1471,7 @@ async function repairLoop(code, rounds, status, spec) {
       const raw = await aiChat([
         { role: 'system', content: 'Corrige le HTML. Réponds uniquement par le fichier HTML complet dans ```html.' },
         { role: 'user', content: 'Problèmes :\n- ' + problems.join('\n- ') + '\n\nFICHIER :\n' + code }
-      ], { role: 'strong', temp: 0.1, max: 8000 });
+      ], { role: 'strong', temp: 0.1, max: 16000 });
       code = extractHtml(raw);
       fixes++;
       workNote('Réparation', 'correctif appliqué');
