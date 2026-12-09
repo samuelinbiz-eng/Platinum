@@ -1,87 +1,584 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Platinium — Créez des applications web avec l'IA</title>
-<meta name="description" content="Platinium est un créateur d'applications web par IA : décrivez votre idée en français, il génère, modifie et corrige votre application HTML/CSS/JS en direct dans votre navigateur.">
-<link rel="canonical" href="https://samuelinbiz-eng.github.io/Platinum/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Platinium">
-<meta property="og:title" content="Platinium — Créez des applications web avec l'IA">
-<meta property="og:description" content="Décrivez votre idée en français : Platinium génère, modifie et corrige votre application web en direct, dans votre navigateur.">
-<meta property="og:url" content="https://samuelinbiz-eng.github.io/Platinum/">
-<meta property="og:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Platinium — Créez des applications web avec l'IA">
-<meta name="twitter:description" content="Créateur d'applications web par IA : décrivez votre idée, il la construit en direct dans votre navigateur.">
-<meta name="twitter:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
-<meta name="theme-color" content="#0a0a0a">
-<link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Quicksand',system-ui,sans-serif;background:#0a0a0a;color:#f5f5f5;min-height:100vh;display:flex;flex-direction:column}
-  .hero{position:relative;padding:28px 24px 72px;overflow:hidden}
-  .hero::before{content:'';position:absolute;inset:0;background:url('assets/hero.jpg') center/cover no-repeat}
-  .hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(10,10,10,.15),rgba(10,10,10,.78) 70%,#0a0a0a 100%)}
-  .hero>*{position:relative;z-index:1}
-  header{display:flex;justify-content:center}
-  .brand{display:inline-flex;align-items:center;background:#fff;border-radius:999px;padding:8px 18px;box-shadow:0 4px 24px rgba(0,0,0,.45)}
-  .brand img{height:30px;display:block}
-  .wrap{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:48px;padding-top:56px;text-align:left}
-  .hero-txt{flex:1;min-width:0}
-  h1{font-size:clamp(36px,5.6vw,58px);line-height:1.06;font-weight:700;margin-bottom:20px}
-  h1 em{font-style:normal;background:linear-gradient(90deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{font-size:clamp(16px,2.2vw,19px);color:#c3c3cb;max-width:54ch;line-height:1.65}
-  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:34px;background:#f5f5f5;color:#0a0a0a;font-weight:700;font-size:17px;text-decoration:none;padding:16px 30px;border-radius:999px;transition:transform .15s}
-  .cta:hover{transform:scale(1.04)}
-  .mascot{flex:0 0 auto;width:min(320px,72vw);aspect-ratio:1;background:radial-gradient(circle at 50% 42%,#ffffff 58%,rgba(255,255,255,0) 74%);border-radius:50%;display:flex;align-items:center;justify-content:center;animation:float 5s ease-in-out infinite}
-  .mascot img{width:78%;display:block}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-  @media(max-width:820px){.wrap{flex-direction:column;text-align:center;padding-top:44px}.sub{margin:0 auto}.mascot{order:-1;width:min(200px,52vw)}}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:0 auto;padding:0 24px;width:100%;max-width:1000px}
-  .card{border:1px solid #26262c;border-radius:18px;padding:24px 20px;text-align:left;background:#111116}
-  .card svg{width:26px;height:26px;stroke:#a78bfa;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}
-  .card b{display:block;font-size:16px;margin-bottom:8px}
-  .card p{font-size:14px;color:#b5b5bd;line-height:1.6}
-  footer{margin-top:auto;padding:64px 24px 40px;font-size:13px;color:#6e6e76;text-align:center}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platinum — Créateur d'apps web par IA</title>
+    <meta name="description" content="Platinum est un créateur d'applications web par IA : décrivez votre idée en français, il génère, modifie et corrige votre application HTML/CSS/JS en direct dans votre navigateur.">
+    <link rel="canonical" href="https://samuelinbiz-eng.github.io/Platinum/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Platinum">
+    <meta property="og:title" content="Platinum — Créateur d'apps web par IA">
+    <meta property="og:description" content="Décrivez votre idée en français : l'IA crée votre application web en direct dans votre navigateur.">
+    <meta property="og:url" content="https://samuelinbiz-eng.github.io/Platinum/">
+    <meta property="og:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Platinum — Créateur d'apps web par IA">
+    <meta name="twitter:description" content="Décrivez votre idée en français : l'IA crée votre application web en direct dans votre navigateur.">
+    <meta name="twitter:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="apple-touch-icon" href="assets/favicon.png">
+    
+    <!-- Importation de la police Quicksand (Andrew Paglinawan) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Styles monochromes stricts (#000000 / #FFFFFF), zéro bordure et zéro ombre -->
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            border: 0 !important;
+            outline: 0 !important;
+            box-shadow: none !important;
+            filter: none;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        html {
+            --bg-main: #FFFFFF;
+            --fg-main: #000000;
+            --fg-muted: rgba(0, 0, 0, 0.72);
+            --fg-subtle: rgba(0, 0, 0, 0.45);
+            --btn-primary-bg: #000000;
+            --btn-primary-fg: #FFFFFF;
+            --btn-primary-hover: rgba(0, 0, 0, 0.84);
+            --btn-secondary-bg: rgba(0, 0, 0, 0.06);
+            --btn-secondary-fg: #000000;
+            --btn-secondary-hover: rgba(0, 0, 0, 0.12);
+            --surface-modal: #FFFFFF;
+            --overlay-bg: rgba(255, 255, 255, 0.92);
+            --logo-filter: brightness(0);
+        }
+
+        html[data-theme="dark"] {
+            --bg-main: #000000;
+            --fg-main: #FFFFFF;
+            --fg-muted: rgba(255, 255, 255, 0.75);
+            --fg-subtle: rgba(255, 255, 255, 0.45);
+            --btn-primary-bg: #FFFFFF;
+            --btn-primary-fg: #000000;
+            --btn-primary-hover: rgba(255, 255, 255, 0.86);
+            --btn-secondary-bg: rgba(255, 255, 255, 0.12);
+            --btn-secondary-fg: #FFFFFF;
+            --btn-secondary-hover: rgba(255, 255, 255, 0.20);
+            --surface-modal: #000000;
+            --overlay-bg: rgba(0, 0, 0, 0.92);
+            --logo-filter: brightness(0) invert(1);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            background-color: var(--bg-main);
+            color: var(--fg-main);
+            transition: background-color 0.25s ease, color 0.25s ease;
+            overflow-x: hidden;
+        }
+
+        .platinum-logo {
+            filter: var(--logo-filter) !important;
+            transition: filter 0.25s ease, transform 0.25s ease;
+        }
+
+        .btn-capsule-primary {
+            background-color: var(--btn-primary-bg);
+            color: var(--btn-primary-fg);
+            border-radius: 9999px;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-capsule-primary:hover {
+            background-color: var(--btn-primary-hover);
+        }
+
+        .btn-capsule-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-capsule-secondary {
+            background-color: var(--btn-secondary-bg);
+            color: var(--btn-secondary-fg);
+            border-radius: 9999px;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-capsule-secondary:hover {
+            background-color: var(--btn-secondary-hover);
+        }
+
+        .btn-capsule-secondary:active {
+            transform: scale(0.97);
+        }
+
+        @keyframes platinumFloat {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .animate-platinum-float {
+            animation: platinumFloat 5.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between antialiased">
+
+    <!-- EN-TÊTE : Logo rectangle à gauche (jamais chevauché) + boutons capsules à droite -->
+    <header class="w-full max-w-6xl mx-auto px-5 sm:px-10 pt-5 sm:pt-7 pb-3 flex items-center justify-between gap-4">
+        <a href="#" aria-label="Platinum Accueil" class="flex items-center shrink-0">
+            <img 
+                id="header-rect-logo"
+                src="assets/logo.png" 
+                alt="Platinum" 
+                class="platinum-logo h-10 sm:h-12 md:h-14 w-auto max-w-[165px] sm:max-w-[230px] object-contain block"
+                onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');"
+            >
+            <span id="header-logo-fallback" class="hidden text-lg sm:text-xl font-bold tracking-tight" style="color: var(--fg-main);">PLATINUM</span>
+        </a>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Bouton capsule À savoir -->
+            <button type="button" id="open-about-btn" class="btn-capsule-secondary px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold cursor-pointer">
+                À savoir
+            </button>
+
+            <!-- Bouton capsule icône seule Soleil / Lune -->
+            <button type="button" id="theme-toggle-btn" aria-label="Basculer le thème clair ou sombre" class="btn-capsule-secondary w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center cursor-pointer">
+                <!-- Soleil (visible en mode sombre pour passer en mode clair) -->
+                <svg id="sun-icon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path>
+                    <path d="M12 20v2"></path>
+                    <path d="m4.93 4.93 1.41 1.41"></path>
+                    <path d="m17.66 17.66 1.41 1.41"></path>
+                    <path d="M2 12h2"></path>
+                    <path d="M20 12h2"></path>
+                    <path d="m6.34 17.66-1.41 1.41"></path>
+                    <path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+                <!-- Lune (visible en mode clair pour passer en mode sombre) -->
+                <svg id="moon-icon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- SECTION UNIQUE : Description, CTA capsule & Emblème flottant sans cadre -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-10 py-6 sm:py-10 flex items-center">
+        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Texte & CTA principal en capsule -->
+            <div class="lg:col-span-7 flex flex-col items-start text-left space-y-6 order-2 lg:order-1">
+                <h1 class="text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.12]" style="color: var(--fg-main);">
+                    Décris. Je code.
+                </h1>
+
+                <p class="text-base sm:text-xl lg:text-2xl font-medium leading-relaxed max-w-xl" style="color: var(--fg-muted);">
+                    Décrivez votre idée en français, l'IA crée votre application web en direct dans votre navigateur.
+                </p>
+
+                <div class="pt-1 flex flex-wrap items-center gap-3">
+                    <button type="button" id="download-btn" class="btn-capsule-primary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer">
+                        Download
+                    </button>
+                    <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html" target="_blank" rel="noopener noreferrer" id="appweb-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center justify-center">
+                        AppWeb
+                    </a>
+                    <button type="button" id="primary-cta-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer">
+                        Contacter le créateur
+                    </button>
+                </div>
+                <p id="download-status" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-muted);"></p>
+            </div>
+
+            <!-- Emblème principal flottant directement sur l'arrière-plan (aucun cadre, bordure ou ombre) -->
+            <div class="lg:col-span-5 flex items-center justify-center order-1 lg:order-2">
+                <div id="tilt-zone" class="w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center select-none" style="perspective: 1000px;">
+                    <div id="float-tilt-target" class="w-full h-full flex items-center justify-center transition-transform duration-200 ease-out">
+                        <img 
+                            id="main-emblem-logo"
+                            src="assets/mascot.png" 
+                            alt="Emblème Platinum" 
+                            class="platinum-logo w-48 h-48 sm:w-60 sm:h-60 lg:w-72 lg:h-72 object-contain block animate-platinum-float"
+                            onerror="this.style.display='none'; document.getElementById('emblem-logo-fallback').classList.remove('hidden');"
+                        >
+                        <div id="emblem-logo-fallback" class="hidden w-48 h-48 sm:w-60 sm:h-60 flex items-center justify-center">
+                            <svg class="w-32 h-32 animate-platinum-float" style="color: var(--fg-main);" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                                <polygon points="32,6 56,20 56,44 32,58 8,44 8,20" stroke="currentColor" stroke-width="3"/>
+                                <path d="M24 42V22h10a7 7 0 0 1 0 14H24" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- PIED DE PAGE DISCRET -->
+    <footer class="w-full max-w-6xl mx-auto px-5 sm:px-10 pb-5 pt-2 flex items-center justify-between text-xs font-medium" style="color: var(--fg-subtle);">
+        <span>© 2026 Platinum</span>
+        <span>samuel.inbiz@gmail.com</span>
+    </footer>
+
+    <!-- MODALE À SAVOIR -->
+    <div id="about-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--overlay-bg);" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+        <div id="about-modal-card" class="w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-3xl p-6 sm:p-7 space-y-5 text-left" style="background-color: var(--btn-secondary-bg); color: var(--fg-main);">
+            <div class="space-y-1">
+                <h2 id="about-modal-title" class="text-xl font-bold">À savoir</h2>
+                <p class="text-xs sm:text-sm font-medium" style="color: var(--fg-muted);">
+                    Fonctionnement local, confidentialité et bonnes pratiques dans Platinum.
+                </p>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm font-medium leading-relaxed" style="color: var(--fg-main);">
+                <p>
+                    <strong class="font-bold">Une clé API est nécessaire.</strong> Platinum n'a pas de serveur : il interroge directement l'IA avec votre clé (Groq propose une clé gratuite, OpenRouter et CoArena fonctionnent aussi). La clé reste dans votre navigateur, elle n'est jamais envoyée ailleurs.
+                </p>
+                <p>
+                    <strong class="font-bold">Tout se passe localement.</strong> Aucune inscription, aucun compte, aucune installation. Ouvrez la page, collez votre clé, créez.
+                </p>
+                <p>
+                    <strong class="font-bold">La sauvegarde est désactivée par défaut.</strong> Si vous voulez retrouver vos projets à la prochaine visite, activez la sauvegarde locale dans les Paramètres — elle ne stocke rien en ligne, uniquement dans votre navigateur.
+                </p>
+                <p>
+                    <strong class="font-bold">L'aperçu est votre application, mais pas son hébergement.</strong> L'app générée vit dans l'aperçu de Platinum. Pour la publier sur le web (et la rendre visible sur Google), exportez le HTML en un clic et hébergez-le où vous voulez — GitHub Pages par exemple.
+                </p>
+                <p>
+                    <strong class="font-bold">L'historique garde 3 versions.</strong> Chaque modification importante crée un point de restauration, accessible depuis le menu du projet pour revenir en arrière.
+                </p>
+                <p>
+                    <strong class="font-bold">Les erreurs de l'app générée sont visibles dans la console intégrée.</strong> Si quelque chose ne marche pas dans votre création, ouvrez la console de l'aperçu : Platinum lit ces erreurs pour corriger le code quand vous lui demandez.
+                </p>
+                <p>
+                    <strong class="font-bold">Un prompt = une intention.</strong> Platinum distingue une simple discussion d'une demande de modification. Pour discuter, parlez normalement ; pour modifier, soyez explicite (« change… », « ajoute… », « corrige… »). S'il vous propose une amélioration, un simple « oui » lance la modification.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-1">
+                <button type="button" id="about-to-contact-btn" class="btn-capsule-primary px-5 py-2.5 text-xs sm:text-sm font-bold cursor-pointer">
+                    Contacter le créateur
+                </button>
+                <button type="button" id="close-about-btn" class="btn-capsule-secondary px-5 py-2.5 text-xs sm:text-sm font-bold cursor-pointer">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE CONTACT CRÉATEUR (samuel.inbiz@gmail.com) -->
+    <div id="contact-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--overlay-bg);" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+        <div id="contact-modal-card" class="w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-5" style="background-color: var(--btn-secondary-bg); color: var(--fg-main);">
+            <div class="flex items-start justify-between gap-3">
+                <div class="space-y-1 text-left">
+                    <h2 id="contact-modal-title" class="text-xl font-bold">Contact créateur</h2>
+                    <p class="text-xs sm:text-sm font-medium" style="color: var(--fg-muted);">samuel.inbiz@gmail.com</p>
+                </div>
+                <button type="button" id="copy-email-btn" class="btn-capsule-secondary px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">
+                    Copier l'e-mail
+                </button>
+            </div>
+
+            <form id="contact-form" class="space-y-3.5 text-left" novalidate>
+                <div>
+                    <label for="sender-name" class="sr-only">Nom</label>
+                    <input 
+                        id="sender-name" 
+                        name="name" 
+                        type="text" 
+                        required 
+                        placeholder="Votre nom" 
+                        class="w-full rounded-full px-5 py-3 text-sm font-medium"
+                        style="background-color: var(--surface-modal); color: var(--fg-main);"
+                    >
+                </div>
+
+                <div>
+                    <label for="sender-email" class="sr-only">E-mail</label>
+                    <input 
+                        id="sender-email" 
+                        name="email" 
+                        type="email" 
+                        required 
+                        placeholder="Votre adresse e-mail" 
+                        class="w-full rounded-full px-5 py-3 text-sm font-medium"
+                        style="background-color: var(--surface-modal); color: var(--fg-main);"
+                    >
+                </div>
+
+                <div>
+                    <label for="sender-message" class="sr-only">Message</label>
+                    <textarea 
+                        id="sender-message" 
+                        name="message" 
+                        rows="3" 
+                        required 
+                        placeholder="Votre message..." 
+                        class="w-full rounded-3xl px-5 py-3.5 text-sm font-medium resize-none"
+                        style="background-color: var(--surface-modal); color: var(--fg-main);"
+                    ></textarea>
+                </div>
+
+                <p id="contact-status" class="hidden text-xs font-semibold px-2" style="color: var(--fg-muted);"></p>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="submit" class="btn-capsule-primary flex-1 py-3 text-sm font-bold cursor-pointer">
+                        Envoyer
+                    </button>
+                    <button type="button" id="close-contact-btn" class="btn-capsule-secondary px-5 py-3 text-sm font-bold cursor-pointer">
+                        Fermer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPTS SÉCURISÉS APRÈS CHARGEMENT DU DOM -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const htmlEl = document.documentElement;
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const sunIcon = document.getElementById('sun-icon');
+            const moonIcon = document.getElementById('moon-icon');
+            const aboutModal = document.getElementById('about-modal');
+            const aboutModalCard = document.getElementById('about-modal-card');
+            const openAboutBtn = document.getElementById('open-about-btn');
+            const aboutToContactBtn = document.getElementById('about-to-contact-btn');
+            const closeAboutBtn = document.getElementById('close-about-btn');
+            const contactModal = document.getElementById('contact-modal');
+            const contactModalCard = document.getElementById('contact-modal-card');
+            const openContactBtn = document.getElementById('open-contact-btn');
+            const primaryCtaBtn = document.getElementById('primary-cta-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const downloadStatus = document.getElementById('download-status');
+            const closeContactBtn = document.getElementById('close-contact-btn');
+            const copyEmailBtn = document.getElementById('copy-email-btn');
+            const contactForm = document.getElementById('contact-form');
+            const contactStatus = document.getElementById('contact-status');
+            const tiltZone = document.getElementById('tilt-zone');
+            const floatTiltTarget = document.getElementById('float-tilt-target');
+
+            function applyTheme(theme) {
+                const safeTheme = theme === 'dark' ? 'dark' : 'light';
+                htmlEl.setAttribute('data-theme', safeTheme);
+
+                if (sunIcon && moonIcon) {
+                    if (safeTheme === 'dark') {
+                        sunIcon.classList.remove('hidden');
+                        moonIcon.classList.add('hidden');
+                    } else {
+                        sunIcon.classList.add('hidden');
+                        moonIcon.classList.remove('hidden');
+                    }
+                }
+            }
+
+            // Mode clair par défaut, basculable vers mode sombre
+            applyTheme('light');
+
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', () => {
+                    const current = htmlEl.getAttribute('data-theme');
+                    applyTheme(current === 'dark' ? 'light' : 'dark');
+                });
+            }
+
+            function openContactModal() {
+                closeAboutModal();
+                if (!contactModal) return;
+                contactModal.classList.remove('hidden');
+                if (contactStatus) {
+                    contactStatus.classList.add('hidden');
+                    contactStatus.textContent = '';
+                }
+                const nameInput = document.getElementById('sender-name');
+                if (nameInput) nameInput.focus();
+            }
+
+            function closeContactModal() {
+                if (!contactModal) return;
+                contactModal.classList.add('hidden');
+            }
+
+            function openAboutModal() {
+                closeContactModal();
+                if (!aboutModal) return;
+                aboutModal.classList.remove('hidden');
+            }
+
+            function closeAboutModal() {
+                if (!aboutModal) return;
+                aboutModal.classList.add('hidden');
+            }
+
+            if (openAboutBtn) openAboutBtn.addEventListener('click', openAboutModal);
+            if (closeAboutBtn) closeAboutBtn.addEventListener('click', closeAboutModal);
+            if (aboutToContactBtn) aboutToContactBtn.addEventListener('click', openContactModal);
+
+            if (aboutModal) {
+                aboutModal.addEventListener('click', closeAboutModal);
+            }
+            if (aboutModalCard) {
+                aboutModalCard.addEventListener('click', (event) => event.stopPropagation());
+            }
+
+            if (openContactBtn) openContactBtn.addEventListener('click', openContactModal);
+            if (primaryCtaBtn) primaryCtaBtn.addEventListener('click', openContactModal);
+            if (closeContactBtn) closeContactBtn.addEventListener('click', closeContactModal);
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', () => {
+                    try {
+                        const starterContent = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projet Platinum</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; background: #ffffff; color: #000000; }
+    h1 { margin-top: 0; }
+  </style>
 </head>
 <body>
-  <section class="hero">
-    <header>
-      <span class="brand"><img src="assets/logo.png" alt="Platinium"></span>
-    </header>
-    <div class="wrap">
-      <div class="hero-txt">
-        <h1>Créez des applications web <em>en décrivant votre idée</em>.</h1>
-        <p class="sub">Platinium est un créateur d'applications par IA : écrivez votre demande en français, il planifie, génère le code, corrige les erreurs et affiche un aperçu en direct — le tout dans votre navigateur, sans installation.</p>
-        <a class="cta" href="platinium.html">Ouvrir Platinium →</a>
-      </div>
-      <div class="mascot"><img src="assets/mascot.png" alt="La mascotte Platinium"></div>
-    </div>
-  </section>
-  <div class="grid">
-    <div class="card">
-      <svg viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/></svg>
-      <b>Génération par IA</b>
-      <p>Plan automatique, génération en deux passes, vérifications et réparations intégrées, code visible à tout moment.</p>
-    </div>
-    <div class="card">
-      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l1.6-3.2A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
-      <b>Modification par chat</b>
-      <p>Parlez à votre application : « change la police », « corrige ce bouton »… Sélection visuelle des éléments et console intégrée pour les erreurs.</p>
-    </div>
-    <div class="card">
-      <svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 9.5h-6.5z"/></svg>
-      <b>100 % navigateur</b>
-      <p>Votre clé API reste chez vous. Aucune installation, sauvegarde locale optionnelle, export HTML en un clic.</p>
-    </div>
-  </div>
-  <footer>Platinium — créateur d'applications web par IA · fonctionne avec Groq, OpenRouter ou CoArena</footer>
+  <h1>Application Platinum</h1>
+  <p>Décrivez votre idée en français, l'IA crée votre application web en direct dans votre navigateur.</p>
+</body>
+</html>`;
+                        const blob = new Blob([starterContent], { type: 'text/html;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'platinum-starter.html';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                        if (downloadStatus) {
+                            downloadStatus.textContent = 'Téléchargement de platinum-starter.html lancé.';
+                            downloadStatus.classList.remove('hidden');
+                        }
+                    } catch (_) {
+                        if (downloadStatus) {
+                            downloadStatus.textContent = 'Téléchargement indisponible dans cet aperçu intégré.';
+                            downloadStatus.classList.remove('hidden');
+                        }
+                    }
+                });
+            }
+
+            if (contactModal) {
+                contactModal.addEventListener('click', closeContactModal);
+            }
+            if (contactModalCard) {
+                contactModalCard.addEventListener('click', (event) => event.stopPropagation());
+            }
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    if (aboutModal && !aboutModal.classList.contains('hidden')) {
+                        closeAboutModal();
+                    }
+                    if (contactModal && !contactModal.classList.contains('hidden')) {
+                        closeContactModal();
+                    }
+                }
+            });
+
+            if (copyEmailBtn) {
+                copyEmailBtn.addEventListener('click', () => {
+                    const email = 'samuel.inbiz@gmail.com';
+                    try {
+                        const tempInput = document.createElement('input');
+                        tempInput.value = email;
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                        copyEmailBtn.textContent = 'Copié !';
+                        setTimeout(() => {
+                            copyEmailBtn.textContent = "Copier l'e-mail";
+                        }, 2000);
+                    } catch (_) {
+                        copyEmailBtn.textContent = email;
+                    }
+                });
+            }
+
+            if (contactForm) {
+                contactForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+
+                    const nameEl = document.getElementById('sender-name');
+                    const emailEl = document.getElementById('sender-email');
+                    const messageEl = document.getElementById('sender-message');
+
+                    const name = nameEl ? nameEl.value.trim() : '';
+                    const email = emailEl ? emailEl.value.trim() : '';
+                    const message = messageEl ? messageEl.value.trim() : '';
+
+                    if (!name || !email || !message) {
+                        if (contactStatus) {
+                            contactStatus.textContent = 'Veuillez renseigner votre nom, votre e-mail et votre message.';
+                            contactStatus.classList.remove('hidden');
+                        }
+                        return;
+                    }
+
+                    const subject = encodeURIComponent(`Platinum — Message de ${name}`);
+                    const body = encodeURIComponent(`Nom : ${name}\nE-mail : ${email}\n\nMessage :\n${message}`);
+                    const mailtoHref = `mailto:samuel.inbiz@gmail.com?subject=${subject}&body=${body}`;
+
+                    if (contactStatus) {
+                        contactStatus.textContent = 'Ouverture de votre messagerie vers samuel.inbiz@gmail.com...';
+                        contactStatus.classList.remove('hidden');
+                    }
+
+                    try {
+                        window.location.href = mailtoHref;
+                    } catch (_) {
+                        if (contactStatus) {
+                            contactStatus.textContent = 'Écrivez directement à samuel.inbiz@gmail.com.';
+                        }
+                    }
+                });
+            }
+
+            // Inclinaison légère au pointeur sur l'emblème flottant
+            if (tiltZone && floatTiltTarget) {
+                tiltZone.addEventListener('mousemove', (e) => {
+                    const rect = tiltZone.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+                    floatTiltTarget.style.transform = `rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg)`;
+                });
+
+                tiltZone.addEventListener('mouseleave', () => {
+                    floatTiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                });
+            }
+        });
+    </script>
 </body>
 </html>
