@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://samuelinbiz-eng.github.io/Platinum/sitemap.xml
