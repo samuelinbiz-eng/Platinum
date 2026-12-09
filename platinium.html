@@ -157,7 +157,8 @@
   .fix-btn{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .15s}
   .fix-btn:hover{background:rgba(127,127,127,.14)}
   .fix-btn:disabled{opacity:.5;cursor:default}
-  .meta-card{align-self:stretch;display:flex;align-items:center;gap:9px;margin:-10px 0 18px;padding:9px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .meta-card{align-self:stretch;display:flex;align-items:center;gap:9px;margin:-10px 0 18px;padding:9px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;transition:border-color .15s}
+  .meta-card:hover{border-color:var(--fg)}
   .meta-card svg{width:15px;height:15px;flex-shrink:0;color:var(--muted)}
   .meta-card .meta-name{font-size:14px;font-weight:700;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .meta-card .meta-sub{margin-left:auto;font-size:12.5px;color:var(--hint);flex-shrink:0;padding-left:8px}
@@ -2430,6 +2431,12 @@ function metaCard(m){
   const n=document.createElement('span');n.className='meta-name';n.textContent=m.n;
   const sub=document.createElement('span');sub.className='meta-sub';sub.textContent=m.s+' \u00b7 '+m.d;
   d.appendChild(n);d.appendChild(sub);
+  d.title='Ouvrir l\'aper\u00e7u';
+  d.onclick=()=>{
+    const p=currentRef;
+    if(p&&p.code) openPreview(p);
+    else toast('Aucun aper\u00e7u disponible');
+  };
   return d;
 }
 function attachMeta(saved,title,code){
