@@ -153,6 +153,10 @@
   .console-line.err{color:#ff7b72}
   .console-line.warn{color:#f0b72f}
   .console-empty{margin:8px 14px;color:var(--hint);font-size:13px;line-height:1.5}
+  .auth-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:4px 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .auth-btn:hover{background:rgba(127,127,127,.12)}
+  .auth-btn svg{flex-shrink:0}
+  .auth-btn span{flex:1;text-align:left}
   .finale-actions{margin:-10px 0 18px}
   .fix-btn{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .15s}
   .fix-btn:hover{background:rgba(127,127,127,.14)}
@@ -274,6 +278,10 @@
     border-radius:16px;padding:6px;
   }
   .menu.on{display:block}
+  .menu .menu-sep{height:1px;background:var(--line);margin:6px 4px}
+  .menu .menu-user{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px;color:var(--hint);overflow:hidden}
+  .menu .menu-user img{width:22px;height:22px;border-radius:50%;flex-shrink:0}
+  .menu .menu-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .menu button{
     display:block;width:100%;text-align:left;background:none;border:0;cursor:pointer;
     color:var(--fg);font:inherit;font-size:15px;padding:11px 12px;border-radius:10px;
@@ -564,6 +572,11 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
         </button>
         <div class="menu" id="menu">
+          <div id="auth-area">
+            <button id="auth-login" onclick="authClick();closeMenu()">Connexion</button>
+            <div class="menu-user" id="auth-user" style="display:none"></div>
+          </div>
+          <div class="menu-sep"></div>
           <button onclick="exportHtml();closeMenu()">Exporter en HTML</button>
           <button onclick="pickImport();closeMenu()">Importer un fichier HTML</button>
           <button onclick="newProject();closeMenu()">Nouveau projet</button>
@@ -1087,6 +1100,118 @@ $('overlay').onclick=()=>closeSheet();
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2300);}
 
 /* ── EXPORTER (HTML) ── */
+/* ─── Compte (Firebase Auth) ───
+   Remplis FIREBASE_CONFIG avec les valeurs de ta console Firebase
+   (Paramètres du projet > Vos applications > SDK). Tant que la config
+   est vide, la connexion affiche un message et rien ne casse. */
+const FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',appId:''};
+let currentUser=null;
+function firebaseReady(){
+  return FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.authDomain&&FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.appId;
+}
+function loadFirebase(cb){
+  if(window.firebase&&firebase.auth) return cb();
+  const a=document.createElement('script');
+  a.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+  a.onload=()=>{
+    const b=document.createElement('script');
+    b.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
+    b.onload=cb;
+    document.head.appendChild(b);
+  };
+  document.head.appendChild(a);
+}
+function initFirebase(){
+  if(!firebaseReady()||!window.firebase||!firebase.apps.length){
+    if(firebaseReady()) firebase.initializeApp(FIREBASE_CONFIG);
+    else return false;
+  }
+  firebase.auth().onAuthStateChanged(u=>{currentUser=u;updateAuthUI();});
+  return true;
+}
+function authClick(){
+  if(!firebaseReady()){toast('Connexion bient\u00f4t disponible');return;}
+  if(currentUser){firebaseLogout();return;}
+  loadFirebase(()=>{
+    if(!initFirebase()) return;
+    firebasePick();
+  });
+}
+function firebasePick(){
+  const m=document.createElement('div');
+  m.id='auth-panel';
+  m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Connexion \u00e0 Platinium';
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  const info=document.createElement('p');info.className='console-empty';
+  info.textContent='Choisis un fournisseur. Aucun e-mail requis.';
+  list.appendChild(info);
+  [
+    ['Google','google',googleSvg()],
+    ['Microsoft','microsoft',msSvg()],
+    ['Apple','apple',appleSvg()]
+  ].forEach(([label,id,svg])=>{
+    const b=document.createElement('button');
+    b.className='auth-btn';
+    b.innerHTML=svg+'<span>'+label+'</span>';
+    b.onclick=()=>{m.remove();firebaseLogin(id);};
+    list.appendChild(b);
+  });
+  m.appendChild(list);
+  document.body.appendChild(m);
+}
+function firebaseLogin(id){
+  if(!window.firebase||!firebase.apps.length){toast('Connexion indisponible');return;}
+  let provider;
+  if(id==='google') provider=new firebase.auth.GoogleAuthProvider();
+  else if(id==='microsoft'){
+    provider=new firebase.auth.OAuthProvider('microsoft.com');
+    provider.setCustomParameters({prompt:'select_account'});
+  }
+  else if(id==='apple') provider=new firebase.auth.OAuthProvider('apple.com');
+  else return;
+  toast('Connexion\u2026');
+  firebase.auth().signInWithPopup(provider).catch(e=>{
+    toast(e&&e.code==='auth/popup-closed-by-user'?'Connexion annul\u00e9e':'Connexion impossible : '+(e&&e.code||'erreur'));
+  });
+}
+function firebaseLogout(){
+  if(!window.firebase||!firebase.apps.length) return;
+  firebase.auth().signOut();
+}
+function updateAuthUI(){
+  const b=$('auth-login'),u=$('auth-user');
+  if(!b||!u) return;
+  if(currentUser){
+    b.style.display='none';
+    u.style.display='flex';
+    u.innerHTML='';
+    if(currentUser.photoURL){
+      const img=document.createElement('img');
+      img.src=currentUser.photoURL;
+      img.alt='';
+      u.appendChild(img);
+    }
+    const s=document.createElement('span');
+    s.textContent=currentUser.displayName||currentUser.email||'Connect\u00e9';
+    u.appendChild(s);
+    u.title='Cliquer pour se d\u00e9connecter';
+    u.onclick=()=>{firebaseLogout();};
+  }else{
+    b.style.display='';
+    u.style.display='none';
+    u.onclick=null;
+    u.innerHTML='';
+  }
+}
+function googleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.1h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.6z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5.1L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.9c.9-3 3.6-5 6.8-5z"/></svg>';}
+function msSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="1" y="1" width="10.5" height="10.5" fill="#F25022"/><rect x="12.5" y="1" width="10.5" height="10.5" fill="#7FBA00"/><rect x="1" y="12.5" width="10.5" height="10.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/></svg>';}
+function appleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.7zM14.4 5.7c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.8-1.4z"/></svg>';}
+
 function exportHtml(){
   if(!currentCode){toast('Aucun projet à exporter');return;}
   const blob=new Blob([currentCode],{type:'text/html'});
