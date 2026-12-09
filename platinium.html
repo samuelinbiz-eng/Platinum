@@ -565,6 +565,7 @@
         </button>
         <div class="menu" id="menu">
           <button onclick="exportHtml();closeMenu()">Exporter en HTML</button>
+          <button onclick="pickImport();closeMenu()">Importer un fichier HTML</button>
           <button onclick="newProject();closeMenu()">Nouveau projet</button>
         </div>
       </div>
@@ -590,6 +591,8 @@
     <div id="code-view"><pre id="code-pre"></pre></div>
   </div>
 </div>
+
+<input type="file" id="import-file" accept=".html,.htm,text/html" style="display:none">
 
 <!-- OVERLAY + SHEET PROJETS -->
 <div class="overlay" id="overlay"></div>
@@ -2392,6 +2395,63 @@ async function sendSelection(){
     hideSelbar(false);
   }
 }
+
+/* ── IMPORTER UN HTML EXISTANT ── */
+function pickImport(){
+  const inp=$('import-file');
+  if(!inp) return;
+  inp.value='';
+  inp.click();
+}
+
+function importHtmlFile(file){
+  if(!file) return;
+  if(!/\.(html?|xhtml)$/i.test(file.name)&&file.type!=='text/html'){toast('Choisis un fichier .html');return;}
+  if(file.size>5*1024*1024){toast('Fichier trop volumineux (max 5 Mo)');return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const code=String(reader.result||'');
+    if(!/<html[\s>]/i.test(code)&&!/<body[\s>]/i.test(code)&&!/<div[\s>]/i.test(code)){toast('Ce fichier ne ressemble pas à du HTML');return;}
+    createImported(code, file.name);
+  };
+  reader.onerror=()=>toast('Impossible de lire ce fichier');
+  reader.readAsText(file);
+}
+
+function createImported(code,fname){
+  const m=code.match(/<title[^>]*>([^<]{1,120})<\/title>/i);
+  const base=(fname||'app').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+  const title=(m&&m[1].trim())?m[1].trim().slice(0,48):(base.slice(0,48)||'HTML importé');
+  const p={
+    title:title,
+    date:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),
+    code:code,
+    prompt:'Import du fichier '+(fname||'app.html'),
+    msgs:[]
+  };
+  projects.unshift(p);
+  currentRef=p;currentCode=code;currentProject=title;
+  persistProjects();
+  showTitle(p);
+  switchPreview('frame');
+  loadFrame(code);
+  closeSheet();
+  switchTab('chat');
+  addMsg('bot','J\'ai importé « '+title+' ». Le code est dans l\'aperçu : dis-moi ce que tu veux modifier, corriger ou ajouter, et je m\'en occupe.');
+  toast('HTML importé !');
+}
+
+$('import-file').addEventListener('change',(e)=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  importHtmlFile(f);
+});
+document.addEventListener('dragover',(e)=>e.preventDefault());
+document.addEventListener('drop',(e)=>{
+  e.preventDefault();
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f) importHtmlFile(f);
+});
 
 /* ── NOUVEAU PROJET (sans titre) ── */
 function newProject(){
