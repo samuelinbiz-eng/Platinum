@@ -1475,7 +1475,7 @@ async function repairLoop(code, rounds, status, spec) {
 function setStatus(t) { const el = $('genText'); if (el) el.textContent = t; }
 
 /* ── Fil d'activité dans le chat (outils en direct) ── */
-let workEl=null, workTimer=null, workStart=0;
+let workEl=null, lastWorkEl=null, workTimer=null, workStart=0;
 function scrollChat(){
   const s=document.querySelector('.chat-scroll');
   if(s) s.scrollTop=s.scrollHeight;
@@ -1494,6 +1494,7 @@ function startWork(){
   workEl.className='work';
   workEl.innerHTML='<div class="work-time">Travaille depuis 0min 0s</div><div class="work-list"></div>';
   $('msgs').appendChild(workEl);
+  lastWorkEl=workEl;
   workTimer=setInterval(workTick,1000);
   scrollChat();
 }
@@ -1554,8 +1555,8 @@ function workNote(title, detail){
   scrollChat();
 }
 function foldWork(){
-  const w=document.querySelector('.work');
-  if(!w) return;
+  const w=lastWorkEl;
+  if(!w||!w.isConnected) return;
   const list=w.querySelector('.work-list');
   const set=on=>{w.classList.toggle('folded',on);if(list)list.style.display=on?'none':'';};
   set(true);
@@ -1584,6 +1585,41 @@ function previewHint(kind){
   return 'Clique sur l\'icône fichier en haut à droite pour '+(kind==='open'?'ouvrir l\'aperçu':'voir le résultat')+'.';
 }
 function snippet(v){const t=v.charAt(0).toUpperCase()+v.slice(1);return t.length>48?t.slice(0,48)+'…':t;}
+async function detectIntent(prompt,hasProject){
+  try{
+    const raw=await aiChat([
+      {role:'system',content:hasProject
+        ?'Classifie la demande de l\'utilisateur. Réponds UNIQUEMENT par un mot : "chat" s\'il veut discuter, saluer ou poser une question sans demander de changement ; "edit" s\'il demande une modification de l\'application.'
+        :'Classifie la demande de l\'utilisateur. Réponds UNIQUEMENT par un mot : "chat" s\'il veut discuter, saluer ou poser une question sans demander d\'application ; "create" s\'il veut une application.'},
+      {role:'user',content:prompt}
+    ],{role:'fast',temp:0,max:20});
+    const t=String(raw).toLowerCase();
+    return /edit|modif/.test(t)?'edit':/creat|cr[ée]er|nouveau/.test(t)?'create':'chat';
+  }catch(e){ return hasProject?'edit':'create'; }
+}
+async function chatReply(v,proj){
+  try{
+    const raw=await aiChat([
+      {role:'system',content:'Tu es l\'assistant de Platinium, un créateur d\'applications web. L\'utilisateur discute : ne modifie rien. Réponds en français, de façon concise (2 phrases maximum), sans emoji, sans markdown.'},
+      {role:'user',content:(proj?'Application en cours : « '+proj.title+' ».\n\n':'')+'Message : '+v}
+    ],{role:'fast',temp:0.6,max:300});
+    return String(raw).trim()||'Bien reçu ! Décris une modification quand tu veux.';
+  }catch(e){ return 'Je n\'ai pas pu répondre (erreur réseau). Reformule ta question.'; }
+}
+async function introMsg(kind,title,prompt){
+  let intro='';
+  try{
+    const raw=await aiChat([
+      {role:'system',content:kind==='create'
+        ?'Annonce en UNE phrase courte en français, sans emoji, ce que tu vas créer comme application à partir de la demande. Commence par « Je ».'
+        :'Annonce en UNE phrase courte en français, sans emoji, la modification que tu vas appliquer à l\'application. Commence par « Je ».'},
+      {role:'user',content:(kind==='create'?'Demande : ':'Application « '+title+' ».\nDemande : ')+prompt}
+    ],{role:'fast',temp:0.5,max:80});
+    intro=String(raw).split('\n').map(l=>l.trim()).filter(Boolean)[0]||'';
+    if(intro.length>200) intro='';
+  }catch(e){}
+  addMsg('bot',intro||(kind==='create'?'Je prépare ton application.':'Je modifie ton application.'));
+}
 $('prompt').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey){
     e.preventDefault();
@@ -1603,6 +1639,14 @@ $('create').onclick=async()=>{
   writeStorage({promptDraft:''});
   busy=true;
   try{
+    if(activeKey()){
+      const intent=await detectIntent(v,editing);
+      if(intent==='chat'){
+        addMsg('user',v);
+        addMsg('bot',await chatReply(v,cur));
+        return;
+      }
+    }
     if(editing) await editProject(cur,v);
     else await createProject(v);
   }finally{ busy=false; }
@@ -1622,6 +1666,8 @@ async function createProject(v){
   addMsg('user',v);
   showTitle(p);
   if(activeKey()){
+    setStatus('Préparation…');
+    await introMsg('create',null,v);
     startWork();
     setStatus('Génération en cours…');
   }
@@ -1659,7 +1705,11 @@ async function createProject(v){
 
 async function editProject(p,v,sel){
   addMsg('user',sel?'Sélection ('+pickLabel(sel)+') : '+v:v);
-  if(activeKey()) startWork();
+  if(activeKey()){
+    setStatus('Préparation…');
+    await introMsg('edit',p.title,v);
+    startWork();
+  }
   setStatus('Modification…');
   try{
     if(activeKey()){
