@@ -1087,16 +1087,33 @@ $('overlay').onclick=()=>closeSheet();
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2300);}
 
 /* ── EXPORTER (HTML) ── */
+/* ─── Filigrane « Créé avec Platinium » ───
+   Gratuit (sans clé API perso) : badge dans l'aperçu + export.
+   Clé API perso (plan Pro) : aucun filigrane. */
+function watermarkOn(){return !activeKey();}
+const WM_URL='https://samuelinbiz-eng.github.io/Platinum/';
+function watermarkHtml(){
+  return '<a data-platinium-wm href="'+WM_URL+'" target="_blank" rel="noopener" style="position:fixed;bottom:12px;right:12px;z-index:2147483647;display:inline-flex;align-items:center;padding:7px 13px;border-radius:999px;background:#000;color:#fff;font:600 12px/1 system-ui,-apple-system,sans-serif;text-decoration:none;opacity:.85;box-shadow:0 2px 10px rgba(0,0,0,.3);letter-spacing:.2px">Cr\u00e9\u00e9 avec Platinium</a>';
+}
+function injectWatermark(code){
+  if(!watermarkOn()) return String(code||'');
+  let out=String(code||'');
+  if(out.indexOf('data-platinium-wm')!==-1) return out;
+  const wm=watermarkHtml();
+  if(/<\/body>/i.test(out)) return out.replace(/<\/body>/i,wm+'</body>');
+  return out+wm;
+}
 function exportHtml(){
   if(!currentCode){toast('Aucun projet à exporter');return;}
-  const blob=new Blob([currentCode],{type:'text/html'});
+  const wm=watermarkOn();
+  const blob=new Blob([wm?injectWatermark(currentCode):currentCode],{type:'text/html'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;
   a.download=(currentProject||'app').replace(/[^\w\-]+/g,'_').slice(0,60)+'.html';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast('HTML exporté');
+  toast(wm?'HTML exporté — ajoute ta clé API (Paramètres) pour retirer le filigrane':'HTML exporté');
 }
 
 /* ── GROQ (modèles gratuits) ── */
@@ -2301,7 +2318,8 @@ window.addEventListener('unhandledrejection',function(ev){ var r=ev.reason; send
 })();`;
 }
 function withPicker(html){
-  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>';
+  const wm=watermarkOn()?watermarkHtml():'';
+  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>'+wm;
   if(/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i,m=>m+tag);
   return tag+html;
 }
