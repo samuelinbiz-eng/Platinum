@@ -1730,6 +1730,17 @@ $('prompt').addEventListener('keydown',e=>{
     $('create').click();
   }
 });
+function isAffirmative(v){
+  return /^(?:oui|si|yes|ok|okay|d'?accord|vas-?y|go|fonce|corrige-?le|ajoute-?le|applique|confirm[ée]e?|fais-?le|fait-?le|pourquoi pas|volontiers|bien s[ûu]r|parfait)[\s!.,?]*$/i.test(v.trim());
+}
+function lastBotProposal(){
+  const msgs=(currentRef&&currentRef.msgs)||[];
+  for(let i=msgs.length-1;i>=0;i--){
+    const t=msgs[i].kind==='bot'?String(msgs[i].text).trim():'';
+    if(t&&/veux-?tu que j(?:e|')|tu veux que je|que je corrige|que je l'?ajoute/i.test(t)&&/\?\s*[»"]?\s*$/.test(t)) return t;
+  }
+  return '';
+}
 $('create').onclick=async()=>{
   if(busy){toast('Une génération est déjà en cours');return;}
   const v=$('prompt').value.trim();
@@ -1743,6 +1754,14 @@ $('create').onclick=async()=>{
   writeStorage({promptDraft:''});
   busy=true;
   try{
+    if(editing&&isAffirmative(v)){
+      const prop=lastBotProposal();
+      if(prop){
+        addMsg('user',v);
+        await editProject(cur,prop,null,true);
+        return;
+      }
+    }
     if(activeKey()){
       const intent=await detectIntent(v,editing);
       if(intent==='chat'){
@@ -1812,8 +1831,8 @@ async function createProject(v){
   }
 }
 
-async function editProject(p,v,sel){
-  addMsg('user',sel?'Sélection ('+pickLabel(sel)+') : '+v:v);
+async function editProject(p,v,sel,skipUser){
+  if(!skipUser) addMsg('user',sel?'Sélection ('+pickLabel(sel)+') : '+v:v);
   if(activeKey()){
     setStatus('Préparation…');
     await introMsg('edit',p.title,v);
