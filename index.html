@@ -210,11 +210,16 @@
                 </p>
 
                 <div class="pt-1 flex flex-wrap items-center gap-3">
-                    <button type="button" id="download-btn" class="btn-capsule-primary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
-                        <span>Download</span>
-                        <span id="downloads-count" style="opacity:.55;">–</span>
-                        <img id="dl-badge" class="count-badge" style="display:none;height:15px;" alt="">
-                    </button>
+                    <a href="https://github.com/samuelinbiz-eng/Platinum/releases/latest/download/platinum.exe" id="dl-win-btn" class="btn-capsule-primary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                        <span>Download Windows</span>
+                        <span id="dl-win-count" style="opacity:.55;">–</span>
+                        <img id="dl-win-badge" class="count-badge" style="display:none;height:15px;" alt="">
+                    </a>
+                    <a href="https://github.com/samuelinbiz-eng/Platinum/releases/latest/download/platinium.apk" id="dl-apk-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                        <span>Download Android</span>
+                        <span id="dl-apk-count" style="opacity:.55;">–</span>
+                        <img id="dl-apk-badge" class="count-badge" style="display:none;height:15px;" alt="">
+                    </a>
                     <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html" target="_blank" rel="noopener noreferrer" id="appweb-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center justify-center">
                         AppWeb
                     </a>
@@ -222,7 +227,6 @@
                         Contacter le créateur
                     </button>
                 </div>
-                <p id="download-status" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-muted);"></p>
             </div>
 
             <!-- Emblème principal flottant directement sur l'arrière-plan (aucun cadre, bordure ou ombre) -->
@@ -403,8 +407,8 @@
             const contactModalCard = document.getElementById('contact-modal-card');
             const openContactBtn = document.getElementById('open-contact-btn');
             const primaryCtaBtn = document.getElementById('primary-cta-btn');
-            const downloadBtn = document.getElementById('download-btn');
-            const downloadStatus = document.getElementById('download-status');
+            const dlWinBtn = document.getElementById('dl-win-btn');
+            const dlApkBtn = document.getElementById('dl-apk-btn');
             const closeContactBtn = document.getElementById('close-contact-btn');
             const copyEmailBtn = document.getElementById('copy-email-btn');
             const contactForm = document.getElementById('contact-form');
@@ -441,8 +445,9 @@
 
             const COUNTER_NS = 'samuelinbiz-platinum';
             const visitsCount = document.getElementById('visits-count');
-            const downloadsCount = document.getElementById('downloads-count');
-            const counterState = { visits: null, downloads: null };
+            const dlWinCount = document.getElementById('dl-win-count');
+            const dlApkCount = document.getElementById('dl-apk-count');
+            const counterState = { visits: null, win: null, apk: null };
             const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('fr-FR'));
 
             async function abacus(op, key) {
@@ -470,7 +475,8 @@
 
             function renderCounters() {
                 if (visitsCount) visitsCount.textContent = fmt(counterState.visits);
-                if (downloadsCount) downloadsCount.textContent = fmt(counterState.downloads);
+                if (dlWinCount) dlWinCount.textContent = fmt(counterState.win);
+                if (dlApkCount) dlApkCount.textContent = fmt(counterState.apk);
             }
 
             let badgeMode = false;
@@ -489,13 +495,14 @@
                 if (label) label.style.display = 'none';
             }
 
-            function showDlBadge() {
-                const img = badge('dl-badge');
+            function showDlBadge(key, imgId, spanId) {
+                const img = badge(imgId);
                 if (img) {
-                    img.src = BADGE_BASE + encodeURIComponent('https://samuelinbiz-eng.github.io/Platinum/#download') + '&title=' + BADGE_STYLE + '&t=' + Date.now();
+                    img.src = BADGE_BASE + encodeURIComponent('https://samuelinbiz-eng.github.io/Platinum/#' + key) + '&title=' + BADGE_STYLE + '&t=' + Date.now();
                     img.style.display = 'inline';
                 }
-                if (downloadsCount) downloadsCount.style.display = 'none';
+                const span = document.getElementById(spanId);
+                if (span) span.style.display = 'none';
             }
 
             function refreshVisits() {
@@ -507,28 +514,37 @@
                     .catch(showVisitsBadge);
             }
 
-            function refreshDownloads(hit) {
-                counter(hit ? 'hit' : 'get', 'downloads')
-                    .then((d) => {
-                        counterState.downloads = d;
+            function refreshDl(key, imgId, spanId, spanKey, hit) {
+                counter(hit ? 'hit' : 'get', key)
+                    .then((v) => {
+                        counterState[spanKey] = v;
                         renderCounters();
                     })
                     .catch(() => {
                         badgeMode = true;
+                        showDlBadge(key, imgId, spanId);
                     });
+            }
+
+            function wireDownload(btnId, key, imgId, spanId, spanKey) {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                btn.addEventListener('click', () => {
+                    if (badgeMode) {
+                        showDlBadge(key, imgId, spanId);
+                        return;
+                    }
+                    refreshDl(key, imgId, spanId, spanKey, true);
+                });
             }
 
             renderCounters();
             refreshVisits();
-            refreshDownloads(false);
+            refreshDl('dl-windows', 'dl-win-badge', 'dl-win-count', 'win', false);
+            refreshDl('dl-apk', 'dl-apk-badge', 'dl-apk-count', 'apk', false);
 
-            function bumpDownloads() {
-                if (badgeMode) {
-                    showDlBadge();
-                    return;
-                }
-                refreshDownloads(true);
-            }
+            wireDownload('dl-win-btn', 'dl-windows', 'dl-win-badge', 'dl-win-count', 'win');
+            wireDownload('dl-apk-btn', 'dl-apk', 'dl-apk-badge', 'dl-apk-count', 'apk');
 
             function openContactModal() {
                 closeAboutModal();
@@ -572,49 +588,6 @@
             if (openContactBtn) openContactBtn.addEventListener('click', openContactModal);
             if (primaryCtaBtn) primaryCtaBtn.addEventListener('click', openContactModal);
             if (closeContactBtn) closeContactBtn.addEventListener('click', closeContactModal);
-
-            if (downloadBtn) {
-                downloadBtn.addEventListener('click', () => {
-                    bumpDownloads();
-                    try {
-                        const starterContent = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projet Platinum</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; background: #ffffff; color: #000000; }
-    h1 { margin-top: 0; }
-  </style>
-</head>
-<body>
-  <h1>Application Platinum</h1>
-  <p>Décrivez votre idée en français, l'IA crée votre application web en direct dans votre navigateur.</p>
-</body>
-</html>`;
-                        const blob = new Blob([starterContent], { type: 'text/html;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = 'platinum-starter.html';
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-                        if (downloadStatus) {
-                            downloadStatus.textContent = 'Téléchargement de platinum-starter.html lancé.';
-                            downloadStatus.classList.remove('hidden');
-                        }
-                    } catch (_) {
-                        if (downloadStatus) {
-                            downloadStatus.textContent = 'Téléchargement indisponible dans cet aperçu intégré.';
-                            downloadStatus.classList.remove('hidden');
-                        }
-                    }
-                });
-            }
 
             if (contactModal) {
                 contactModal.addEventListener('click', closeContactModal);
