@@ -130,6 +130,22 @@
   .diff-list .dadd{color:#7ee787;background:rgba(46,160,67,.16)}
   .diff-list .ddel{color:#ff7b72;background:rgba(248,81,73,.16)}
   .diff-list .dgap{color:#6e7681}
+  #btn-console{position:relative}
+  #console-badge{position:absolute;top:-3px;right:-3px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;min-width:15px;height:15px;line-height:15px;border-radius:8px;text-align:center;padding:0 3px}
+  .console-panel{position:fixed;top:60px;right:12px;width:min(430px,92vw);max-height:60vh;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:70;display:flex;flex-direction:column;overflow:hidden}
+  .console-head{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+  .console-head span{margin-left:auto;font-size:12px;color:#e5484d;font-weight:600}
+  .console-head button{border:0;background:transparent;cursor:pointer;font:inherit;font-size:12px;color:var(--muted);padding:2px 4px}
+  .console-list{overflow:auto;padding:4px 0 8px}
+  .console-line{padding:6px 14px 2px;font-family:"JetBrains Mono","SF Mono",Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--fg)}
+  .console-line b{display:block;font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--hint)}
+  .console-line.err{color:#ff7b72}
+  .console-line.warn{color:#f0b72f}
+  .console-empty{margin:8px 14px;color:var(--hint);font-size:13px;line-height:1.5}
+  .finale-actions{margin:-10px 0 18px}
+  .fix-btn{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .15s}
+  .fix-btn:hover{background:rgba(127,127,127,.14)}
+  .fix-btn:disabled{opacity:.5;cursor:default}
   @keyframes pulse{50%{opacity:.25}}
 
   h1{
@@ -237,6 +253,8 @@
     color:var(--fg);font:inherit;font-size:15px;padding:11px 12px;border-radius:10px;
   }
   .menu button:hover{background:var(--chip)}
+  .save-row{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:var(--muted);cursor:pointer}
+  .save-row input{accent-color:var(--fg)}
   .api-box{margin-bottom:18px}
   .bench-btn{
     width:100%;height:44px;margin-top:18px;border:0;border-radius:999px;cursor:pointer;
@@ -496,6 +514,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
+      <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+        <span id="console-badge" style="display:none"></span>
+      </button>
       <button class="tool-btn" id="btn-select" onclick="toggleSelect()" aria-label="Sélectionner une partie" title="Sélectionner une partie de l'aperçu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>
       </button>
@@ -574,6 +596,7 @@
     <select id="gModel" onchange="pickModel(this.value)"></select>
     <p id="modelLive" style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.4"></p>
     <input id="gModelId" placeholder="ou saisis un identifiant de modèle" autocomplete="off" oninput="models[provider]=this.value.trim();persistAiConfig()" style="display:none">
+    <label class="save-row"><input type="checkbox" id="gSave" onchange="setLocalSave(this.checked)"> Sauvegarder mes projets sur cet appareil (ce navigateur)</label>
     <button class="link-btn" id="gRefresh" onclick="refreshCoarenaModels(true)" style="display:none">Actualiser la liste des modèles CoArena</button>
     <button class="bench-btn" onclick="runBench()">Tester le pipeline (6 prompts)</button>
   </div>
@@ -583,11 +606,47 @@
 <script>
 const $ = id => document.getElementById(id);
 
-/* ── Pas de localStorage : la session reste en mémoire, l'ancien modèle ne revient pas ── */
-try{ localStorage.removeItem('platinium_v6_storage'); localStorage.clear(); }catch(_){}
-function readStorage(){ return {}; }
-function writeStorage(){}
-const stored={};
+/* ── Sauvegarde locale OPT-IN : désactivée par défaut, rien n'est écrit sans accord ── */
+const SAVE_KEY='platinium_v6_storage';
+let localSave=false;
+try{ localSave=localStorage.getItem('platinium_save')==='1'; if(!localSave) localStorage.removeItem(SAVE_KEY); }catch(_){}
+function readStorage(){
+  if(!localSave) return {};
+  try{ return JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'); }catch(_){ return {}; }
+}
+function writeStorage(data){
+  if(!localSave) return;
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(Object.assign(readStorage(),data||{}))); }catch(_){}
+}
+function setLocalSave(on){
+  localSave=!!on;
+  try{
+    localStorage.setItem('platinium_save',localSave?'1':'0');
+    if(!localSave) localStorage.removeItem(SAVE_KEY);
+  }catch(_){}
+  if(localSave) persistProjects();
+  toast(localSave?'Sauvegarde locale activée':'Sauvegarde locale désactivée');
+}
+const stored=readStorage();
+
+/* ── Messages d'erreur compréhensibles ── */
+function describeError(e){
+  const m=String((e&&e.message)||e||'');
+  const st=(e&&e.status)||0;
+  if(st===401||st===403) return 'Ta clé API est refusée. Vérifie-la dans Paramètres.';
+  if(st===429) return 'Limite de requêtes atteinte : attends quelques secondes puis réessaie.';
+  if(st===404||(st===400&&/model/i.test(m))) return 'Ce modèle n\'est pas disponible. Choisis-en un autre dans Paramètres.';
+  if(st>=500) return 'Le fournisseur IA a un souci temporaire. Réessaie dans un instant.';
+  if(/fetch|network|failed|load failed/i.test(m)) return 'Connexion impossible : vérifie ta connexion internet.';
+  if(/réponse vide|invalide/i.test(m)) return 'La réponse du modèle était vide ou invalide. Réessaie ; si ça persiste, change de modèle.';
+  return '';
+}
+function reportError(context,e){
+  const m=String((e&&e.message)||e||'');
+  const friendly=describeError(e);
+  if(!friendly) return 'Erreur : '+m.slice(0,160);
+  return friendly+' (détail : '+m.slice(0,120)+')';
+}
 
 /* ── THÈME ── */
 const sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
@@ -945,6 +1004,7 @@ function loadFrame(code){
   f.style.display='block';
   f.removeAttribute('src');
   f.srcdoc=withPicker(code);
+  resetAppLog();
   hideSelbar(false);
   selecting=false;
   const sb=$('btn-select');
@@ -1115,6 +1175,7 @@ function setProvider(p){
 function openSettings(){
   $('gProvider').value=provider;
   $('gKey').value=keys[provider];
+  $('gSave').checked=localSave;
   fillModels();
   if(provider==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
   $('sOverlay').classList.add('on');
@@ -1246,13 +1307,28 @@ const SYS_GEN = [
 ].join('\n');
 
 async function generateCode(prompt, spec) {
-  workNote('Génération du fichier', 'écriture du HTML');
-  const raw = await aiChat([
+  workNote('Génération du fichier', 'passe 1 : structure du HTML');
+  const raw = await aiChatStream([
     { role: 'system', content: SYS_GEN },
     { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) }
-  ], { role: 'strong', temp: 0.3, max: 16000 });
+  ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
+    workProgress('Génération du fichier', (String(full||'').split('\n').length) + ' lignes écrites…');
+  });
   const html = extractHtml(raw);
-  workNote('Génération du fichier', html.split('\n').length + ' lignes reçues');
+  workNote('Génération du fichier', 'passe 1 : ' + html.split('\n').length + ' lignes');
+  return html;
+}
+
+async function enrichCode(code, spec, prompt) {
+  workNote('Génération du fichier', 'passe 2 : logique et détails');
+  const raw = await aiChatStream([
+    { role: 'system', content: 'Voici le squelette d\'une application HTML. Complète-le : implémente toute la logique JavaScript prévue par le PLAN (chaque fonction listée doit vraiment fonctionner), affine les interactions, les états, les cas limites et les animations. Garde la structure HTML existante. Réponds UNIQUEMENT par le fichier HTML complet dans ```html. Les CDN publics et les polices Google Fonts (link ou @import) sont autorisés. Pas de localStorage, sessionStorage, alert, confirm ni prompt.' },
+    { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
+  ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
+    workProgress('Génération du fichier', 'passe 2 : ' + (String(full||'').split('\n').length) + ' lignes écrites…');
+  });
+  const html = extractHtml(raw);
+  workNote('Génération du fichier', html.split('\n').length + ' lignes au total');
   return html;
 }
 
@@ -1295,7 +1371,8 @@ async function buildApp(prompt) {
     const spec = await makeSpec(prompt);
     workNote('Plan', (spec.fonctions || []).slice(0, 5).join(' · ') || prompt.slice(0, 80));
     let code = await generateCode(prompt, spec);
-    const r = await repairLoop(code, 2, setStatus, spec);
+    code = await enrichCode(code, spec, prompt);
+    const r = await repairLoop(code, 3, setStatus, spec);
     if (!r.code || !/<html/i.test(r.code)) throw new Error('Aucun fichier HTML reçu');
     finishWork(false);
     return { spec, code: r.code, problems: r.problems || [], fixes: r.fixes || 0, manques: [] };
@@ -1319,11 +1396,13 @@ async function updateApp(p, request, selection) {
       }
       instr = 'ÉLÉMENT :\n' + (selection.html || selection.id || selection.tag || '') + '\n\n' + instr;
     }
+    const errs = APP_LOG.filter(l => l.level === 'error').slice(-5).map(l => l.msg).join('\n- ');
+    if (errs) instr += '\n\nERREURS RÉCENTES DE LA CONSOLE DE L\'APP (corrige-les si liées à la demande) :\n- ' + errs;
     let next;
     try { next = await editCode(prev, instr); }
     catch (e) { next = await fullFix(prev, instr + '\n\nErreur du correctif ciblé : ' + e.message); }
     const before = validateCode(prev);
-    const r = await repairLoop(next, 2, setStatus, p.spec);
+    const r = await repairLoop(next, 3, setStatus, p.spec);
     if (r.problems.length && before.length === 0) {
       workNote('Vérification', 'la version précédente sans erreur est conservée');
       finishWork(false);
@@ -1394,6 +1473,80 @@ async function callModel(model, messages, temp, maxTokens) {
     throw err;
   }
   return txt;
+}
+async function callModelStream(model, messages, temp, maxTokens, onDelta) {
+  model = resolveModel(model);
+  if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeKey() };
+  if (provider === 'openrouter') headers['X-Title'] = 'Platinium';
+  const payload = { model, messages, temperature: temp, max_tokens: maxTokens, stream: true };
+  if (provider === 'groq' && /gpt-oss/.test(model)) {
+    payload.reasoning_effort = 'low';
+    if (payload.max_tokens < 2000) payload.max_tokens = 2000;
+  }
+  const r = await fetch(PROVIDERS[provider].url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+  if (!r.ok) {
+    let t = r.statusText;
+    try { t = (await r.json()).error.message; } catch (_) {}
+    const err = new Error(r.status + ' ' + t + ' (modèle envoyé : ' + model + ')');
+    err.status = r.status;
+    throw err;
+  }
+  const reader = r.body && r.body.getReader ? r.body.getReader() : null;
+  if (!reader) {
+    const j = await r.json();
+    const msg = j.choices && j.choices[0] && j.choices[0].message;
+    const txt0 = (msg && msg.content) || '';
+    if (onDelta) onDelta(txt0, txt0);
+    return txt0;
+  }
+  const dec = new TextDecoder();
+  let buf = '', full = '', reasoning = '', lastPing = 0;
+  for (;;) {
+    const step = await reader.read();
+    if (step.done) break;
+    buf += dec.decode(step.value, { stream: true });
+    const parts = buf.split('\n');
+    buf = parts.pop();
+    for (const line of parts) {
+      const s = line.trim();
+      if (!s.startsWith('data:')) continue;
+      const data = s.slice(5).trim();
+      if (!data || data === '[DONE]') continue;
+      try {
+        const j = JSON.parse(data);
+        const ch = j.choices && j.choices[0] || {};
+        const d = ch.delta || ch.message || {};
+        if (d.reasoning) reasoning += d.reasoning;
+        if (d.content) {
+          full += d.content;
+          const now = Date.now();
+          if (onDelta && now - lastPing > 400) { lastPing = now; onDelta(d.content, full); }
+        }
+      } catch (_) {}
+    }
+  }
+  let txt = full;
+  if (!String(txt).trim()) txt = reasoning;
+  else if (!/<html|<!doctype|```/i.test(txt) && /<html|<!doctype|```html/i.test(reasoning)) txt = reasoning;
+  if (!String(txt).trim()) {
+    const err = new Error('réponse vide (modèle envoyé : ' + model + ')');
+    err.status = 204;
+    throw err;
+  }
+  return txt;
+}
+async function aiChatStream(messages, opt, onDelta) {
+  opt = opt || {};
+  try {
+    return await callModelStream(modelFor(opt.role || 'strong'), messages, opt.temp != null ? opt.temp : 0.3, opt.max || 8000, onDelta);
+  } catch (e) {
+    return aiChat(messages, opt);
+  }
 }
 async function aiChat(messages, opt) {
   opt = opt || {};
@@ -1560,6 +1713,22 @@ function detailIcon(t){
   if(/remplac|appliqu|correctif|écrit|style|script/.test(t)) return 'pen';
   return 'file';
 }
+function workProgress(title, text){
+  if(!workEl||!text) return;
+  const list=workEl.querySelector('.work-list');
+  let g=list.lastElementChild;
+  if(!g||g.dataset.title!==title){ workNote(title); g=list.lastElementChild; }
+  if(!g) return;
+  let d=g.querySelector('.work-progress');
+  if(!d){
+    d=document.createElement('div');
+    d.className='work-detail work-progress';
+    d.innerHTML=wsvg(detailIcon(text))+'<span></span>';
+    g.appendChild(d);
+  }
+  d.lastElementChild.textContent=text;
+  scrollChat();
+}
 function workNote(title, detail){
   if(!workEl||!title) return;
   const list=workEl.querySelector('.work-list');
@@ -1703,9 +1872,10 @@ async function chatReply(v,proj){
 async function analyzeReply(v,p){
   try{
     const code=String((p&&p.code)||'').slice(0,60000);
+    const errs=APP_LOG.filter(l=>l.level==='error').slice(-8).map(l=>l.msg).join('\n- ');
     const raw=await aiChat([
       {role:'system',content:'Tu analyses le code d\'une application web (fourni par Platinium). En français, sans emoji, sans markdown, en 2 à 4 phrases courtes : identifie ce qui ne fonctionne pas ou le problème logique, dis où il se situe (fonction ou partie de l\'app) et quoi corriger. Ne modifie rien et ne réécris pas le code. Termine par une question courte proposant de corriger le problème (par exemple : « Veux-tu que je corrige ça ? »).'},
-      {role:'user',content:'Application « '+((p&&p.title)||'')+' ».\nDemande : '+v+'\n\nCODE COMPLET :\n'+code}
+      {role:'user',content:'Application « '+((p&&p.title)||'')+' ».\nDemande : '+v+(errs?'\n\nERREURS RÉCENTES DE LA CONSOLE :\n- '+errs:'')+'\n\nCODE COMPLET :\n'+code}
     ],{role:'strong',temp:0.2,max:600});
     return String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim()||'Je n\'ai rien trouvé d\'anormal dans le code. Décris le symptôme observé pour m\'aider à cerner le problème.';
   }catch(e){ return 'Je n\'ai pas pu analyser le code (erreur réseau). Reformule ta demande.'; }
@@ -1831,8 +2001,9 @@ async function createProject(v){
       toast('Génération annulée');
       addMsg('bot','Génération annulée. Reformule ta demande quand tu veux.',true);
     }else{
-      toast('Erreur : '+e.message.slice(0,70));
-      addMsg('bot','Erreur : '+e.message,true);
+      const msg=reportError('génération',e);
+      toast(msg.slice(0,70));
+      addMsg('bot',msg,true);
     }
   }
 }
@@ -1849,6 +2020,11 @@ async function editProject(p,v,sel,skipUser){
     if(activeKey()){
       const oldCode=p.code;
       const r=await updateApp(p,v,sel);
+      if(!r._reverted){
+        p.history=Array.isArray(p.history)?p.history:[];
+        p.history.push(oldCode);
+        if(p.history.length>3)p.history.shift();
+      }
       p.code=r.code;
       p.prompt=p.prompt+' — '+v;
       currentCode=p.code;
@@ -1870,8 +2046,9 @@ async function editProject(p,v,sel,skipUser){
       addMsg('bot','Mode démo : modèle mis à jour pour « '+p.title+' ». Ajoute ta clé API dans Paramètres pour des modifications intelligentes par IA.\n\n'+previewHint('open'));
     }
   }catch(e){
-    toast('Erreur : '+e.message.slice(0,70));
-    addMsg('bot','Erreur : '+e.message);
+    const msg=reportError('modification',e);
+    toast(msg.slice(0,70));
+    addMsg('bot',msg);
   }
 }
 
@@ -1928,8 +2105,28 @@ window.addEventListener('message',function(ev){
 });
 })();`;
 }
+function consoleScript(){
+  return `(function(){
+function send(level,args){
+  try{
+    var txt=Array.prototype.map.call(args,function(a){
+      if(a instanceof Error) return a.message;
+      if(typeof a==='object'&&a!==null){ try{ return JSON.stringify(a); }catch(_){ return String(a); } }
+      return String(a);
+    }).join(' ');
+    parent.postMessage({tibo:'console',level:level,msg:String(txt).slice(0,500)},'*');
+  }catch(_){}
+}
+['log','warn','error','info'].forEach(function(k){
+  var orig=console[k]?console[k].bind(console):function(){};
+  console[k]=function(){ send(k,arguments); try{orig.apply(console,arguments);}catch(_){} };
+});
+window.addEventListener('error',function(ev){ send('error',[(ev.message||'Erreur script')+(ev.lineno?(' (ligne '+ev.lineno+')'):'')]); });
+window.addEventListener('unhandledrejection',function(ev){ var r=ev.reason; send('error',[String((r&&(r.message||r))||'Promesse rejetée sans raison')]); });
+})();`;
+}
 function withPicker(html){
-  const tag='<script>'+pickerScript()+'<\/script>';
+  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>';
   if(/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i,m=>m+tag);
   return tag+html;
 }
@@ -1958,10 +2155,59 @@ function hideSelbar(clearFrame){
   picked=null;
   if(clearFrame) frameCmd('clear');
 }
+let APP_LOG=[],appErrors=0;
+function appLog(level,msg){
+  APP_LOG.push({t:new Date().toLocaleTimeString('fr-FR'),level:String(level||'log'),msg:String(msg||'')});
+  if(APP_LOG.length>100)APP_LOG.shift();
+  if((level||'')==='error'){ appErrors++; updateLogBadge(); }
+}
+function resetAppLog(){ APP_LOG=[];appErrors=0;updateLogBadge(); }
+function updateLogBadge(){
+  const b=$('console-badge');
+  if(!b) return;
+  if(appErrors>0){ b.style.display=''; b.textContent=appErrors>9?'9+':String(appErrors); }
+  else b.style.display='none';
+}
+function renderConsoleList(m){
+  const list=m.querySelector('.console-list');
+  list.innerHTML='';
+  m.querySelector('.console-head span').textContent=appErrors+' erreur'+(appErrors>1?'s':'');
+  if(!APP_LOG.length){
+    const p=document.createElement('p');p.className='console-empty';
+    p.textContent='Aucun message. La console enregistre les log, warning et erreur de ton app.';
+    list.appendChild(p);return;
+  }
+  APP_LOG.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='console-line '+(l.level==='error'?'err':l.level==='warn'?'warn':'ok');
+    const b=document.createElement('b');b.textContent=l.t+' · '+l.level;
+    const s=document.createElement('span');s.textContent=l.msg;
+    d.appendChild(b);d.appendChild(s);list.appendChild(d);
+  });
+}
+function toggleConsole(){
+  const ex=document.getElementById('console-panel');
+  if(ex){ex.remove();return;}
+  if(!currentRef||!currentRef.code){toast('Aucune app à inspecter');return;}
+  const m=document.createElement('div');m.id='console-panel';m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Console de l’app';
+  const cnt=document.createElement('span');
+  const vd=document.createElement('button');vd.textContent='Vider';
+  vd.onclick=()=>{APP_LOG=[];appErrors=0;updateLogBadge();renderConsoleList(m);};
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cnt);head.appendChild(vd);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  m.appendChild(list);
+  document.body.appendChild(m);
+  renderConsoleList(m);
+}
 window.addEventListener('message',e=>{
   const f=$('preview-frame');
   if(!f||e.source!==f.contentWindow) return;
   const d=e.data;
+  if(d&&d.tibo==='console'){ appLog(d.level,d.msg); return; }
   if(!d||!d.tibo||!d.pick) return;
   picked=d.pick;
   selecting=false;
@@ -2106,7 +2352,29 @@ async function addFinale(kind,r,title,spec){
       .join('\n');
     if(text.length>500) text='';
   }catch(e){}
-  addMsg('bot',text||fallback);
+  const shown=text||fallback;
+  addMsg('bot',shown);
+  if(currentRef&&/\?/.test(shown)){
+    const row=document.createElement('div');
+    row.className='finale-actions';
+    const b=document.createElement('button');
+    b.className='fix-btn';
+    b.textContent='Corriger / améliorer';
+    b.onclick=async()=>{
+      if(busy){toast('Une génération est déjà en cours');return;}
+      if(!activeKey()){toast('Ajoute ta clé API dans Paramètres');return;}
+      const p=currentRef;
+      if(!p||!p.code){toast('Crée d\'abord une app');return;}
+      busy=true;b.disabled=true;
+      try{
+        addMsg('user','Ok, applique ta proposition.');
+        await editProject(p,shown,null,true);
+      }finally{ busy=false;b.disabled=false; }
+    };
+    row.appendChild(b);
+    $('msgs').appendChild(row);
+    scrollChat();
+  }
 }
 function summaryText(kind,r,title){
   const L=[];
@@ -2149,6 +2417,20 @@ let projMenuEl=null;
 function closeProjMenu(){
   if(projMenuEl){projMenuEl.remove();projMenuEl=null;}
 }
+function undoProject(p){
+  if(!p||!Array.isArray(p.history)||!p.history.length){toast('Rien à annuler');return;}
+  p.code=p.history.pop();
+  persistProjects();
+  if(currentRef===p){
+    currentCode=p.code;
+    switchPreview('frame');
+    loadFrame(p.code);
+    renderChat();
+    addMsg('bot','Dernière modification annulée : la version précédente de « '+p.title+' » est restaurée.');
+  }
+  renderList();
+  toast('Modification annulée');
+}
 function renameProject(p){
   const n=window.prompt('Nouveau nom du projet',p.title);
   if(n&&n.trim()){
@@ -2165,6 +2447,7 @@ function showProjMenu(p,btn){
   m.className='pmenu';
   const items=[
     ['Renommer',()=>renameProject(p)],
+    ['Annuler la dernière modification',()=>undoProject(p)],
     [p.archived?'Désarchiver':'Archiver',()=>{
       p.archived=!p.archived;persistProjects();renderList();
       toast(p.archived?'Projet archivé':'Projet désarchivé');
