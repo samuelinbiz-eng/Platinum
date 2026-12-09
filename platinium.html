@@ -2068,7 +2068,7 @@ async function addSummary(kind,r,title){
   let text='';
   try{
     const raw=await aiChat([
-      {role:'system',content:'Rédige en français UNE seule phrase courte (25 mots maximum), naturelle et sans emoji, résumant ce qui vient d\'être fait sur l\'application web de l\'utilisateur. Réponds uniquement par la phrase, sans préambule, sans guillemets ni liste.'},
+      {role:'system',content:'Rédige en français UNE seule phrase courte (25 mots maximum), sans emoji, comme dans une vraie conversation : tutoie l\'utilisateur et parle à la première personne (par exemple : « J\'ai ajouté le convertisseur à ton application, tout est vérifié. »). Réponds uniquement par la phrase, sans préambule, sans guillemets, sans liste, sans étiquette.'},
       {role:'user',content:fallback}
     ],{role:'fast',temp:0.4,max:150});
     text=String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').split('\n').map(l=>l.trim()).filter(Boolean)[0]||'';
@@ -2108,10 +2108,12 @@ async function addClosing(kind,r,title,spec){
   let text='';
   try{
     const raw=await aiChat([
-      {role:'system',content:'Tu es relecteur d\'applications web. En français, sans emoji, sans markdown, en 1 à 2 phrases courtes (60 mots maximum) : confirme d\'abord que tout est appliqué, puis soit signale un problème logique ou de cohérence repéré dans l\'application (par exemple une fonctionnalité qui ne marche pas), soit propose UNE amélioration concrète pour la faire évoluer.'},
+      {role:'system',content:'Tu es relecteur d\'applications web. En français, sans emoji, sans markdown, sans liste, en 1 à 2 phrases courtes (50 mots maximum), comme dans une vraie conversation : tutoie l\'utilisateur, parle à la première personne, n\'utilise JAMAIS d\'étiquette ni de titre (pas de « Le problème : », « Problème logique : », « Amélioration : », « Constat : »). Formule des phrases fluides : confirme brièvement que tout est appliqué, puis signale un problème logique repéré OU propose une amélioration, et termine par une question courte (par exemple : « Veux-tu que je corrige ça ? »).'},
       {role:'user',content:status+'\nApplication « '+title+' ».\n'+ctx.join('\n')}
     ],{role:'fast',temp:0.5,max:220});
     text=String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim();
+    text=text.replace(/^[«"\s]+/,'').replace(/\s*\n+\s*/g,' ');
+    text=text.replace(/^(?:le |la )?(?:probl[èe]me(?: logique)?|am[ée]lioration(?: concr[èe]te)?|suggestion|constat|note)\s*:\s*/i,'');
     if(text.length>400) text=text.slice(0,400).replace(/\s+\S*$/,'');
   }catch(e){}
   addMsg('bot',text||'Tout est appliqué : ton application reste logique et prête à évoluer avec tes prochaines demandes.');
