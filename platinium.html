@@ -1730,16 +1730,22 @@ $('prompt').addEventListener('keydown',e=>{
     $('create').click();
   }
 });
-function isAffirmative(v){
-  return /^(?:oui|si|yes|ok|okay|d'?accord|vas-?y|go|fonce|corrige-?le|ajoute-?le|applique|confirm[ée]e?|fais-?le|fait-?le|pourquoi pas|volontiers|bien s[ûu]r|parfait)[\s!.,?]*$/i.test(v.trim());
-}
-function lastBotProposal(){
+function lastBotQuestion(){
   const msgs=(currentRef&&currentRef.msgs)||[];
   for(let i=msgs.length-1;i>=0;i--){
     const t=msgs[i].kind==='bot'?String(msgs[i].text).trim():'';
-    if(t&&/veux-?tu que j(?:e|')|tu veux que je|que je corrige|que je l'?ajoute/i.test(t)&&/\?\s*[»"]?\s*$/.test(t)) return t;
+    if(t&&/\?\s*[»"]?\s*$/.test(t)) return t;
   }
   return '';
+}
+async function confirmProposal(v,q){
+  try{
+    const raw=await aiChat([
+      {role:'system',content:'Un assistant a envoyé un message se terminant par une question. Détermine si la réponse de l\'utilisateur vaut acceptation d\'une proposition de modification contenue dans ce message, quelles que soient la formulation et la langue (oui, ok, vas-y, go, d\'accord, ça marche, fonce, bien sûr, confirme, fais-le, et toute variante équivalente). Réponds UNIQUEMENT par "oui" ou "non".'},
+      {role:'user',content:'Message de l\'assistant : « '+q+' »\nRéponse de l\'utilisateur : « '+v+' »'}
+    ],{role:'fast',temp:0,max:10});
+    return /^oui/i.test(String(raw).trim());
+  }catch(e){ return false; }
 }
 $('create').onclick=async()=>{
   if(busy){toast('Une génération est déjà en cours');return;}
@@ -1754,9 +1760,9 @@ $('create').onclick=async()=>{
   writeStorage({promptDraft:''});
   busy=true;
   try{
-    if(editing&&isAffirmative(v)){
-      const prop=lastBotProposal();
-      if(prop){
+    if(editing){
+      const prop=lastBotQuestion();
+      if(prop&&await confirmProposal(v,prop)){
         addMsg('user',v);
         await editProject(cur,prop,null,true);
         return;
