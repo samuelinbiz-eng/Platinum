@@ -212,7 +212,7 @@
                     </button>
                 </div>
                 <p id="download-status" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-muted);"></p>
-                <p id="counters" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-subtle);"><span id="visits-count">0</span> visites · <span id="downloads-count">0</span> téléchargements</p>
+                <p id="counters" class="hidden text-xs sm:text-sm font-semibold pt-1" style="color: var(--fg-subtle);"><span id="visits-count">–</span> visites · <span id="downloads-count">–</span> téléchargements</p>
             </div>
 
             <!-- Emblème principal flottant directement sur l'arrière-plan (aucun cadre, bordure ou ombre) -->
@@ -428,14 +428,30 @@
             const countersEl = document.getElementById('counters');
             const visitsCount = document.getElementById('visits-count');
             const downloadsCount = document.getElementById('downloads-count');
-            const counterState = { visits: 0, downloads: 0 };
-            const fmt = (n) => Number(n || 0).toLocaleString('fr-FR');
+            const counterState = { visits: null, downloads: null };
+            const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('fr-FR'));
 
-            async function counter(op, key) {
+            async function abacus(op, key) {
                 const res = await fetch(`https://abacus.jasoncameron.dev/${op}/${COUNTER_NS}/${key}`);
-                if (!res.ok) throw new Error('counter indisponible');
+                if (!res.ok) throw new Error('abacus indisponible');
                 const data = await res.json();
                 return Number(data.value || 0);
+            }
+
+            async function counterapi(op, key) {
+                const action = op === 'hit' ? 'up' : 'count';
+                const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NS}/${key}/${action}`);
+                if (!res.ok) throw new Error('counterapi indisponible');
+                const data = await res.json();
+                return Number(data.count || 0);
+            }
+
+            async function counter(op, key) {
+                try {
+                    return await abacus(op, key);
+                } catch (_) {
+                    return await counterapi(op, key);
+                }
             }
 
             function renderCounters() {
@@ -446,6 +462,7 @@
             }
 
             if (countersEl) {
+                renderCounters();
                 Promise.all([counter('hit', 'visits'), counter('get', 'downloads')])
                     .then(([v, d]) => {
                         counterState.visits = v;
