@@ -109,7 +109,7 @@
   .work-detail .w-ico{width:14px;height:14px;flex-shrink:0;color:var(--hint);opacity:.85}
   .work-detail span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work-group.closed .work-detail{display:none}
-  .diff-panel{align-self:stretch;margin:0 0 18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000}
+  .diff-panel{align-self:stretch;margin:0 0 18px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#000}
   .diff-head{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:14px;font-weight:600;color:var(--fg);cursor:pointer;user-select:none}
   .diff-head .w-ico{width:16px;height:16px;flex-shrink:0;color:var(--muted)}
   .diff-head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -117,7 +117,7 @@
   .diff-head em b{font-weight:600}
   .diff-head .da{color:#3fb950}.diff-head .dd{color:#f85149}
   .diff-panel.folded .diff-list{display:none}
-  .diff-list{max-height:340px;overflow:auto;border-top:1px solid var(--line)}
+  .diff-list{max-height:340px;overflow:auto}
   .diff-list pre{margin:0;font-family:"JetBrains Mono","SF Mono",Consolas,monospace;font-size:12.5px;line-height:1.6}
   .diff-list span{display:block;padding:0 12px;white-space:pre-wrap;word-break:break-all}
   .diff-list .dctx{color:#9aa4b2}
@@ -1643,8 +1643,8 @@ function addDiffPanel(oldCode,newCode){
   panel.className='diff-panel';
   const head=document.createElement('div');
   head.className='diff-head';
-  head.innerHTML=wsvg('pen')+'<span></span><em><b class="da">+'+add+'</b> <b class="dd">−'+del+'</b></em>';
-  head.children[1].textContent='Modifications du code';
+  head.innerHTML='<span></span><em><b class="da">+'+add+'</b> <b class="dd">−'+del+'</b></em>';
+  head.children[0].textContent='Modifications du code';
   const list=document.createElement('div');
   list.className='diff-list';
   const pre=document.createElement('pre');
