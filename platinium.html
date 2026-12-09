@@ -1759,6 +1759,13 @@ function setStatus(t) { const el = $('genText'); if (el) el.textContent = t; }
 
 /* ── Fil d'activité dans le chat (outils en direct) ── */
 let workEl=null, lastWorkEl=null, workTimer=null, workStart=0;
+const uiPanels=new WeakMap();
+function savePanel(key,el){
+  if(!currentRef||!el) return;
+  const st=uiPanels.get(currentRef)||{};
+  st[key]=el;
+  uiPanels.set(currentRef,st);
+}
 function scrollChat(){
   const s=document.querySelector('.chat-scroll');
   if(s) s.scrollTop=s.scrollHeight;
@@ -1771,6 +1778,14 @@ function workTick(){
 }
 function startWork(){
   if(workEl) return;
+  if(currentRef){
+    const st=uiPanels.get(currentRef);
+    if(st){
+      if(st.work&&st.work.parentNode) st.work.remove();
+      if(st.diff&&st.diff.parentNode) st.diff.remove();
+      uiPanels.delete(currentRef);
+    }
+  }
   setIntro(false);
   workStart=Date.now();
   workEl=document.createElement('div');
@@ -1874,6 +1889,7 @@ function finishWork(failed){
   if(el) el.textContent=(failed?'Interrompu après ':'Terminé en ')+Math.floor(s/60)+'min '+(s%60)+'s';
   workEl=null;
   foldWork();
+  savePanel('work',lastWorkEl);
 }
 
 /* ── Diff du code : lignes retirées (rouge) / ajoutées (vert) ── */
@@ -1937,6 +1953,7 @@ function addDiffPanel(oldCode,newCode){
   set(on);
   head.onclick=()=>{on=!on;set(on);};
   $('msgs').appendChild(panel);
+  savePanel('diff',panel);
   scrollChat();
 }
 
@@ -2546,6 +2563,12 @@ function renderChat(){
   const list=(currentRef&&currentRef.msgs)||[];
   list.forEach(m=>appendMsg(m.kind,m.text,m));
   setIntro(!list.length);
+  const st=currentRef?uiPanels.get(currentRef):null;
+  if(st){
+    if(st.work&&st.work.classList.contains('work')) $('msgs').appendChild(st.work);
+    if(st.diff&&st.diff.classList.contains('diff-panel')) $('msgs').appendChild(st.diff);
+    if(st.work||st.diff) scrollChat();
+  }
 }
 function stripEmoji(t){return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\u00a0 /g,' ').replace(/[ \t]{2,}/g,' ').trim();}
 function sizeLabel(code){
@@ -2559,11 +2582,14 @@ function metaCard(m){
   const n=document.createElement('span');n.className='meta-name';n.textContent=m.n;
   const sub=document.createElement('span');sub.className='meta-sub';sub.textContent=m.s+' \u00b7 '+m.d;
   d.appendChild(n);d.appendChild(sub);
-  d.title='Ouvrir l\'aper\u00e7u';
+  d.title='Voir l\'aper\u00e7u';
   d.onclick=()=>{
     const p=currentRef;
-    if(p&&p.code) openPreview(p);
-    else toast('Aucun aper\u00e7u disponible');
+    if(!p||!p.code){toast('Aucun aper\u00e7u disponible');return;}
+    switchTab('preview');
+    switchPreview('frame');
+    const f=$('preview-frame');
+    if(f&&!f.getAttribute('srcdoc')) loadFrame(p.code);
   };
   return d;
 }
