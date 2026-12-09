@@ -545,7 +545,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
-      <button class="tool-btn" id="btn-explain" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
+      <button class="tool-btn" id="btn-explain" onmousedown="event.preventDefault()" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
       </button>
       <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
@@ -2000,10 +2000,13 @@ $('prompt').addEventListener('keydown',e=>{
 /* ── EXPLIQUER LE CODE SÉLECTIONNÉ ── */
 async function explainSelection(){
   if(!currentCode){toast('Aucun projet à expliquer');return;}
-  switchTab('preview');
-  switchPreview('code');
   const sel=String((window.getSelection&&window.getSelection().toString())||'').trim();
-  if(!sel){toast('Sélectionne du code dans l\'onglet Code, puis reclique ici');return;}
+  if(!sel){
+    switchTab('preview');
+    switchPreview('code');
+    toast('Sélectionne du code dans l\'onglet Code, puis reclique ici');
+    return;
+  }
   const snippet=sel.slice(0,4000);
   addMsg('user','Explique-moi ce code :\n'+snippet);
   switchTab('chat');
