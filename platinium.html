@@ -96,15 +96,15 @@
     align-self:stretch;color:var(--fg);
     font-size:16px;line-height:1.6;white-space:pre-wrap;margin:0 0 18px;
   }
-  .work{align-self:stretch;margin:0 0 18px;color:var(--muted);font-size:14px}
-  .work-time{font-size:13px;color:var(--hint);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .work{align-self:stretch;margin:0 0 18px;color:var(--muted);font-size:16px}
+  .work-time{font-size:14px;color:var(--hint);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
   .work-group{margin:10px 0 0}
-  .work-group b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--fg);cursor:pointer}
-  .work-group b .w-ico{width:16px;height:16px;flex-shrink:0;color:var(--muted)}
+  .work-group b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--fg);cursor:pointer}
+  .work-group b .w-ico{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
   .work-group b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work:not(.done) .work-group:last-child b::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg);margin-left:auto;flex-shrink:0;animation:pulse 1s ease-in-out infinite}
-  .work-detail{display:flex;align-items:center;gap:7px;margin:5px 0 0 24px;font-size:13px;color:var(--muted);min-width:0}
-  .work-detail .w-ico{width:13px;height:13px;flex-shrink:0;color:var(--hint);opacity:.85}
+  .work-detail{display:flex;align-items:center;gap:7px;margin:5px 0 0 25px;font-size:15px;color:var(--muted);min-width:0}
+  .work-detail .w-ico{width:14px;height:14px;flex-shrink:0;color:var(--hint);opacity:.85}
   .work-detail span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work-group.closed .work-detail{display:none}
   @keyframes pulse{50%{opacity:.25}}
@@ -1611,8 +1611,9 @@ async function createProject(v){
     setStatus('Génération en cours…');
   }
   try{
+    let r=null;
     if(activeKey()){
-      const r=await buildApp(v);
+      r=await buildApp(v);
       p.spec=r.spec;
       p.code=r.code;
       p.title=(r.spec&&typeof r.spec.titre==='string'&&r.spec.titre.trim())?r.spec.titre.trim().slice(0,48):snippet(v);
@@ -1625,6 +1626,7 @@ async function createProject(v){
     switchPreview('frame');
     loadFrame(p.code);
     toast(activeKey()?'App créée !':'Mode démo : modèle généré');
+    addMsg('bot',r?summaryText('create',r,p.title):'App « '+p.title+' » générée (mode démo : modèle prédéfini).');
   }catch(e){
     const i=projects.indexOf(p);
     if(i>=0) projects.splice(i,1);
@@ -1653,6 +1655,7 @@ async function editProject(p,v,sel){
       switchPreview('frame');
       loadFrame(p.code);
       toast('App modifiée');
+      addMsg('bot',summaryText('edit',r,p.title));
     }else{
       p.code=generateApp(v);
       p.title=snippet(v);
@@ -1856,6 +1859,24 @@ function renderChat(){
   setIntro(!list.length);
 }
 function stripEmoji(t){return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\u00a0 /g,' ').replace(/[ \t]{2,}/g,' ').trim();}
+function summaryText(kind,r,title){
+  const L=[];
+  if(kind==='create'){
+    L.push('App « '+title+' » créée.');
+    if(r.spec&&Array.isArray(r.spec.fonctions)&&r.spec.fonctions.length){
+      L.push('Fonctions : '+r.spec.fonctions.slice(0,5).join(' · '));
+    }
+    if(r.code) L.push(r.code.split('\n').length+' lignes générées');
+  }else if(r._reverted){
+    L.push('Modification annulée : la version précédente, sans erreur, a été conservée.');
+    return L.join('\n');
+  }else{
+    L.push('Modification appliquée.');
+  }
+  if(r.fixes) L.push(r.fixes+' correction'+(r.fixes>1?'s':'')+' automatique'+(r.fixes>1?'s':''));
+  L.push(r.problems&&r.problems.length ? r.problems.length+' point(s) à revoir' : 'Vérifié : aucune erreur');
+  return L.join('\n');
+}
 function addMsg(kind,text,noSave){
   if(kind==='bot')text=stripEmoji(text);
   if(!noSave&&currentRef){
