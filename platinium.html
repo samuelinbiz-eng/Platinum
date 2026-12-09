@@ -1775,7 +1775,7 @@ async function createProject(v){
     switchPreview('frame');
     loadFrame(p.code);
     toast(activeKey()?'App créée !':'Mode démo : modèle généré');
-    if(r){ await addSummary('create',r,p.title); await addClosing('create',r,p.title); }
+    if(r){ await addSummary('create',r,p.title); await addClosing('create',r,p.title,r.spec); }
     else addMsg('bot','App « '+p.title+' » générée (mode démo : modèle prédéfini).');
   }catch(e){
     const i=projects.indexOf(p);
@@ -1812,7 +1812,7 @@ async function editProject(p,v,sel){
       toast('App modifiée');
       addDiffPanel(oldCode,p.code);
       await addSummary('edit',r,p.title);
-      await addClosing('edit',r,p.title);
+      await addClosing('edit',r,p.title,p.spec);
     }else{
       p.code=generateApp(v);
       p.title=snippet(v);
@@ -2054,17 +2054,19 @@ function closingText(kind,r){
   const ok=!r||!r.problems||!r.problems.length;
   return (kind==='create'?'Création ':'Modification ')+(ok?'réussie et vérifiée, aucune erreur':'appliquée, '+r.problems.length+' point(s) à revoir')+(r&&r.fixes?(' après '+r.fixes+' correction'+(r.fixes>1?'s':'')+' automatique'+(r.fixes>1?'s':'')):'')+'.';
 }
-async function addClosing(kind,r,title){
+async function addClosing(kind,r,title,spec){
   const status=closingText(kind,r);
+  const ctx=[];
+  if(spec&&Array.isArray(spec.fonctions)&&spec.fonctions.length) ctx.push('Fonctions prévues : '+spec.fonctions.slice(0,8).join(' · '));
+  if(r&&typeof r.code==='string'&&r.code) ctx.push('Extrait du code :\n'+r.code.slice(0,4000));
   let text='';
   try{
     const raw=await aiChat([
-      {role:'system',content:'Rédige en fran\u00e7ais UNE seule phrase courte (25 mots maximum), naturelle et sans emoji, qui confirme si tout a été réussi et appliqué (ou non), et qui souligne que l\'application reste logique, cohérente et évolutive pour les prochaines modifications. Réponds uniquement par la phrase, sans liste ni guillemets.'},
-      {role:'user',content:status+'\nApplication concernée : « '+title+' ».'}
-    ],{role:'fast',temp:0.5,max:120});
-    text=String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').split('\n').map(l=>l.trim()).filter(Boolean)[0]||'';
-    text=text.replace(/^["«»\s]+|["«».\s]+$/g,'');
-    if(text.length>220) text='';
+      {role:'system',content:'Tu es relecteur d\'applications web. En français, sans emoji, sans markdown, en 1 à 2 phrases courtes (60 mots maximum) : confirme d\'abord que tout est appliqué, puis soit signale un problème logique ou de cohérence repéré dans l\'application (par exemple une fonctionnalité qui ne marche pas), soit propose UNE amélioration concrète pour la faire évoluer.'},
+      {role:'user',content:status+'\nApplication « '+title+' ».\n'+ctx.join('\n')}
+    ],{role:'fast',temp:0.5,max:220});
+    text=String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim();
+    if(text.length>400) text=text.slice(0,400).replace(/\s+\S*$/,'');
   }catch(e){}
   addMsg('bot',text||'Tout est appliqué : ton application reste logique et prête à évoluer avec tes prochaines demandes.');
 }
