@@ -130,13 +130,18 @@
   .diff-list .dadd{color:#7ee787;background:rgba(46,160,67,.16)}
   .diff-list .ddel{color:#ff7b72;background:rgba(248,81,73,.16)}
   .diff-list .dgap{color:#6e7681}
-  .log-box{margin:14px 0 0}
-  #logView{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:220px;overflow:auto;background:rgba(127,127,127,.06)}
-  .log-actions{display:flex;gap:8px;margin-bottom:8px}
-  .log-line{margin:6px 0 0;font-size:13px;line-height:1.45}
-  .log-line small{display:block;color:var(--hint)}
-  .log-line span{word-break:break-word}
-  .log-empty{margin:0;color:var(--hint);font-size:13px}
+  #btn-console{position:relative}
+  #console-badge{position:absolute;top:-3px;right:-3px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;min-width:15px;height:15px;line-height:15px;border-radius:8px;text-align:center;padding:0 3px}
+  .console-panel{position:fixed;top:60px;right:12px;width:min(430px,92vw);max-height:60vh;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:70;display:flex;flex-direction:column;overflow:hidden}
+  .console-head{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+  .console-head span{margin-left:auto;font-size:12px;color:#e5484d;font-weight:600}
+  .console-head button{border:0;background:transparent;cursor:pointer;font:inherit;font-size:12px;color:var(--muted);padding:2px 4px}
+  .console-list{overflow:auto;padding:4px 0 8px}
+  .console-line{padding:6px 14px 2px;font-family:"JetBrains Mono","SF Mono",Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--fg)}
+  .console-line b{display:block;font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--hint)}
+  .console-line.err{color:#ff7b72}
+  .console-line.warn{color:#f0b72f}
+  .console-empty{margin:8px 14px;color:var(--hint);font-size:13px;line-height:1.5}
   .finale-actions{margin:-10px 0 18px}
   .fix-btn{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .15s}
   .fix-btn:hover{background:rgba(127,127,127,.14)}
@@ -509,6 +514,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
+      <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+        <span id="console-badge" style="display:none"></span>
+      </button>
       <button class="tool-btn" id="btn-select" onclick="toggleSelect()" aria-label="Sélectionner une partie" title="Sélectionner une partie de l'aperçu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>
       </button>
@@ -590,10 +599,6 @@
     <label class="save-row"><input type="checkbox" id="gSave" onchange="setLocalSave(this.checked)"> Sauvegarder mes projets sur cet appareil (ce navigateur)</label>
     <button class="link-btn" id="gRefresh" onclick="refreshCoarenaModels(true)" style="display:none">Actualiser la liste des modèles CoArena</button>
     <button class="bench-btn" onclick="runBench()">Tester le pipeline (6 prompts)</button>
-    <div class="log-box">
-      <button class="link-btn" id="logToggle" onclick="toggleLog()">Journal des erreurs (0)</button>
-      <div id="logView" style="display:none"></div>
-    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -624,14 +629,7 @@ function setLocalSave(on){
 }
 const stored=readStorage();
 
-/* ── Journal des erreurs + messages d'erreur compréhensibles ── */
-const LOGS=[];
-function logEvent(kind,msg){
-  const t=new Date().toLocaleTimeString('fr-FR');
-  LOGS.push({t:t,kind:kind,msg:String(msg||'')});
-  if(LOGS.length>200)LOGS.shift();
-  try{ console.log('[Platinium · '+kind+']',msg); }catch(_){}
-}
+/* ── Messages d'erreur compréhensibles ── */
 function describeError(e){
   const m=String((e&&e.message)||e||'');
   const st=(e&&e.status)||0;
@@ -645,7 +643,6 @@ function describeError(e){
 }
 function reportError(context,e){
   const m=String((e&&e.message)||e||'');
-  logEvent('erreur',context+' : '+m);
   const friendly=describeError(e);
   if(!friendly) return 'Erreur : '+m.slice(0,160);
   return friendly+' (détail : '+m.slice(0,120)+')';
@@ -1007,6 +1004,7 @@ function loadFrame(code){
   f.style.display='block';
   f.removeAttribute('src');
   f.srcdoc=withPicker(code);
+  resetAppLog();
   hideSelbar(false);
   selecting=false;
   const sb=$('btn-select');
@@ -1174,41 +1172,10 @@ function setProvider(p){
   persistAiConfig();
   if(p==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
 }
-function toggleLog(){
-  const v=$('logView');
-  const on=v.style.display==='none';
-  v.style.display=on?'':'none';
-  if(on) renderLog();
-}
-function renderLog(){
-  $('logToggle').textContent='Journal des erreurs ('+LOGS.length+')';
-  const v=$('logView');
-  v.innerHTML='';
-  if(!LOGS.length){
-    const p=document.createElement('p');p.className='log-empty';p.textContent='Aucun événement enregistré.';
-    v.appendChild(p);return;
-  }
-  const bar=document.createElement('div');bar.className='log-actions';
-  const cp=document.createElement('button');cp.className='fix-btn';cp.textContent='Copier';cp.onclick=copyLog;
-  const cl=document.createElement('button');cl.className='fix-btn';cl.textContent='Vider';cl.onclick=clearLog;
-  bar.appendChild(cp);bar.appendChild(cl);v.appendChild(bar);
-  LOGS.slice().reverse().forEach(l=>{
-    const d=document.createElement('div');d.className='log-line';
-    const t=document.createElement('small');t.textContent=l.t+' · '+l.kind;
-    const s=document.createElement('span');s.textContent=l.msg;
-    d.appendChild(t);d.appendChild(s);v.appendChild(d);
-  });
-}
-function copyLog(){
-  const txt=LOGS.map(l=>l.t+' ['+l.kind+'] '+l.msg).join('\n');
-  try{ navigator.clipboard.writeText(txt); toast('Journal copié'); }catch(_){ toast('Copie impossible'); }
-}
-function clearLog(){ LOGS.length=0; renderLog(); toast('Journal vidé'); }
 function openSettings(){
   $('gProvider').value=provider;
   $('gKey').value=keys[provider];
   $('gSave').checked=localSave;
-  $('logToggle').textContent='Journal des erreurs ('+LOGS.length+')';
   fillModels();
   if(provider==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
   $('sOverlay').classList.add('on');
@@ -1429,6 +1396,8 @@ async function updateApp(p, request, selection) {
       }
       instr = 'ÉLÉMENT :\n' + (selection.html || selection.id || selection.tag || '') + '\n\n' + instr;
     }
+    const errs = APP_LOG.filter(l => l.level === 'error').slice(-5).map(l => l.msg).join('\n- ');
+    if (errs) instr += '\n\nERREURS RÉCENTES DE LA CONSOLE DE L\'APP (corrige-les si liées à la demande) :\n- ' + errs;
     let next;
     try { next = await editCode(prev, instr); }
     catch (e) { next = await fullFix(prev, instr + '\n\nErreur du correctif ciblé : ' + e.message); }
@@ -1436,7 +1405,6 @@ async function updateApp(p, request, selection) {
     const r = await repairLoop(next, 3, setStatus, p.spec);
     if (r.problems.length && before.length === 0) {
       workNote('Vérification', 'la version précédente sans erreur est conservée');
-      logEvent('info','modification annulée : version précédente conservée');
       finishWork(false);
       return { code: prev, problems: [], fixes: 0, _reverted: true };
     }
@@ -1682,7 +1650,6 @@ async function repairLoop(code, rounds, status, spec) {
       code = extractHtml(raw);
       fixes++;
       workNote('Réparation', 'correctif appliqué');
-      logEvent('info','correctif appliqué : '+problems[0].slice(0,80));
     } catch (e) { break; }
   }
   return { code: best, problems: bestProblems || [], fixes };
@@ -1905,12 +1872,13 @@ async function chatReply(v,proj){
 async function analyzeReply(v,p){
   try{
     const code=String((p&&p.code)||'').slice(0,60000);
+    const errs=APP_LOG.filter(l=>l.level==='error').slice(-8).map(l=>l.msg).join('\n- ');
     const raw=await aiChat([
       {role:'system',content:'Tu analyses le code d\'une application web (fourni par Platinium). En français, sans emoji, sans markdown, en 2 à 4 phrases courtes : identifie ce qui ne fonctionne pas ou le problème logique, dis où il se situe (fonction ou partie de l\'app) et quoi corriger. Ne modifie rien et ne réécris pas le code. Termine par une question courte proposant de corriger le problème (par exemple : « Veux-tu que je corrige ça ? »).'},
-      {role:'user',content:'Application « '+((p&&p.title)||'')+' ».\nDemande : '+v+'\n\nCODE COMPLET :\n'+code}
+      {role:'user',content:'Application « '+((p&&p.title)||'')+' ».\nDemande : '+v+(errs?'\n\nERREURS RÉCENTES DE LA CONSOLE :\n- '+errs:'')+'\n\nCODE COMPLET :\n'+code}
     ],{role:'strong',temp:0.2,max:600});
     return String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim()||'Je n\'ai rien trouvé d\'anormal dans le code. Décris le symptôme observé pour m\'aider à cerner le problème.';
-  }catch(e){ logEvent('erreur','analyse : '+((e&&e.message)||e)); return 'Je n\'ai pas pu analyser le code (erreur réseau). Reformule ta demande.'; }
+  }catch(e){ return 'Je n\'ai pas pu analyser le code (erreur réseau). Reformule ta demande.'; }
 }
 async function introMsg(kind,title,prompt){
   let intro='';
@@ -2035,7 +2003,7 @@ async function createProject(v){
     }else{
       const msg=reportError('génération',e);
       toast(msg.slice(0,70));
-      addMsg('bot',msg+'\n(Cette erreur est enregistrée dans le journal — Paramètres.)',true);
+      addMsg('bot',msg,true);
     }
   }
 }
@@ -2080,7 +2048,7 @@ async function editProject(p,v,sel,skipUser){
   }catch(e){
     const msg=reportError('modification',e);
     toast(msg.slice(0,70));
-    addMsg('bot',msg+'\n(Cette erreur est enregistrée dans le journal — Paramètres.)');
+    addMsg('bot',msg);
   }
 }
 
@@ -2137,8 +2105,28 @@ window.addEventListener('message',function(ev){
 });
 })();`;
 }
+function consoleScript(){
+  return `(function(){
+function send(level,args){
+  try{
+    var txt=Array.prototype.map.call(args,function(a){
+      if(a instanceof Error) return a.message;
+      if(typeof a==='object'&&a!==null){ try{ return JSON.stringify(a); }catch(_){ return String(a); } }
+      return String(a);
+    }).join(' ');
+    parent.postMessage({tibo:'console',level:level,msg:String(txt).slice(0,500)},'*');
+  }catch(_){}
+}
+['log','warn','error','info'].forEach(function(k){
+  var orig=console[k]?console[k].bind(console):function(){};
+  console[k]=function(){ send(k,arguments); try{orig.apply(console,arguments);}catch(_){} };
+});
+window.addEventListener('error',function(ev){ send('error',[(ev.message||'Erreur script')+(ev.lineno?(' (ligne '+ev.lineno+')'):'')]); });
+window.addEventListener('unhandledrejection',function(ev){ var r=ev.reason; send('error',[String((r&&(r.message||r))||'Promesse rejetée sans raison')]); });
+})();`;
+}
 function withPicker(html){
-  const tag='<script>'+pickerScript()+'<\/script>';
+  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>';
   if(/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i,m=>m+tag);
   return tag+html;
 }
@@ -2167,10 +2155,59 @@ function hideSelbar(clearFrame){
   picked=null;
   if(clearFrame) frameCmd('clear');
 }
+let APP_LOG=[],appErrors=0;
+function appLog(level,msg){
+  APP_LOG.push({t:new Date().toLocaleTimeString('fr-FR'),level:String(level||'log'),msg:String(msg||'')});
+  if(APP_LOG.length>100)APP_LOG.shift();
+  if((level||'')==='error'){ appErrors++; updateLogBadge(); }
+}
+function resetAppLog(){ APP_LOG=[];appErrors=0;updateLogBadge(); }
+function updateLogBadge(){
+  const b=$('console-badge');
+  if(!b) return;
+  if(appErrors>0){ b.style.display=''; b.textContent=appErrors>9?'9+':String(appErrors); }
+  else b.style.display='none';
+}
+function renderConsoleList(m){
+  const list=m.querySelector('.console-list');
+  list.innerHTML='';
+  m.querySelector('.console-head span').textContent=appErrors+' erreur'+(appErrors>1?'s':'');
+  if(!APP_LOG.length){
+    const p=document.createElement('p');p.className='console-empty';
+    p.textContent='Aucun message. La console enregistre les log, warning et erreur de ton app.';
+    list.appendChild(p);return;
+  }
+  APP_LOG.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='console-line '+(l.level==='error'?'err':l.level==='warn'?'warn':'ok');
+    const b=document.createElement('b');b.textContent=l.t+' · '+l.level;
+    const s=document.createElement('span');s.textContent=l.msg;
+    d.appendChild(b);d.appendChild(s);list.appendChild(d);
+  });
+}
+function toggleConsole(){
+  const ex=document.getElementById('console-panel');
+  if(ex){ex.remove();return;}
+  if(!currentRef||!currentRef.code){toast('Aucune app à inspecter');return;}
+  const m=document.createElement('div');m.id='console-panel';m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Console de l’app';
+  const cnt=document.createElement('span');
+  const vd=document.createElement('button');vd.textContent='Vider';
+  vd.onclick=()=>{APP_LOG=[];appErrors=0;updateLogBadge();renderConsoleList(m);};
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cnt);head.appendChild(vd);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  m.appendChild(list);
+  document.body.appendChild(m);
+  renderConsoleList(m);
+}
 window.addEventListener('message',e=>{
   const f=$('preview-frame');
   if(!f||e.source!==f.contentWindow) return;
   const d=e.data;
+  if(d&&d.tibo==='console'){ appLog(d.level,d.msg); return; }
   if(!d||!d.tibo||!d.pick) return;
   picked=d.pick;
   selecting=false;
