@@ -11,38 +11,76 @@
 <meta property="og:title" content="Platinium — Créez des applications web avec l'IA">
 <meta property="og:description" content="Décrivez votre idée en français : Platinium génère, modifie et corrige votre application web en direct, dans votre navigateur.">
 <meta property="og:url" content="https://samuelinbiz-eng.github.io/Platinum/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Platinium — Créez des applications web avec l'IA">
+<meta name="twitter:description" content="Créateur d'applications web par IA : décrivez votre idée, il la construit en direct dans votre navigateur.">
+<meta name="twitter:image" content="https://samuelinbiz-eng.github.io/Platinum/assets/og.png">
 <meta name="theme-color" content="#0a0a0a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Quicksand',system-ui,sans-serif;background:#0a0a0a;color:#f5f5f5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:8vh 24px 48px;text-align:center}
-  .logo{font-size:20px;font-weight:700;letter-spacing:.5px;opacity:.9}
-  h1{font-size:clamp(38px,8vw,64px);line-height:1.05;font-weight:700;margin:48px 0 20px;max-width:20ch}
+  body{font-family:'Quicksand',system-ui,sans-serif;background:#0a0a0a;color:#f5f5f5;min-height:100vh;display:flex;flex-direction:column}
+  .hero{position:relative;padding:28px 24px 72px;overflow:hidden}
+  .hero::before{content:'';position:absolute;inset:0;background:url('assets/hero.jpg') center/cover no-repeat}
+  .hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(10,10,10,.15),rgba(10,10,10,.78) 70%,#0a0a0a 100%)}
+  .hero>*{position:relative;z-index:1}
+  header{display:flex;justify-content:center}
+  .brand{display:inline-flex;align-items:center;background:#fff;border-radius:999px;padding:8px 18px;box-shadow:0 4px 24px rgba(0,0,0,.45)}
+  .brand img{height:30px;display:block}
+  .wrap{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:48px;padding-top:56px;text-align:left}
+  .hero-txt{flex:1;min-width:0}
+  h1{font-size:clamp(36px,5.6vw,58px);line-height:1.06;font-weight:700;margin-bottom:20px}
   h1 em{font-style:normal;background:linear-gradient(90deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{font-size:clamp(16px,2.4vw,19px);color:#b5b5bd;max-width:56ch;line-height:1.65}
-  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:36px;background:#f5f5f5;color:#0a0a0a;font-weight:700;font-size:17px;text-decoration:none;padding:16px 30px;border-radius:999px;transition:transform .15s}
+  .sub{font-size:clamp(16px,2.2vw,19px);color:#c3c3cb;max-width:54ch;line-height:1.65}
+  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:34px;background:#f5f5f5;color:#0a0a0a;font-weight:700;font-size:17px;text-decoration:none;padding:16px 30px;border-radius:999px;transition:transform .15s}
   .cta:hover{transform:scale(1.04)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:72px;width:100%;max-width:900px}
+  .mascot{flex:0 0 auto;width:min(320px,72vw);aspect-ratio:1;background:radial-gradient(circle at 50% 42%,#ffffff 58%,rgba(255,255,255,0) 74%);border-radius:50%;display:flex;align-items:center;justify-content:center;animation:float 5s ease-in-out infinite}
+  .mascot img{width:78%;display:block}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  @media(max-width:820px){.wrap{flex-direction:column;text-align:center;padding-top:44px}.sub{margin:0 auto}.mascot{order:-1;width:min(200px,52vw)}}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:0 auto;padding:0 24px;width:100%;max-width:1000px}
   .card{border:1px solid #26262c;border-radius:18px;padding:24px 20px;text-align:left;background:#111116}
+  .card svg{width:26px;height:26px;stroke:#a78bfa;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}
   .card b{display:block;font-size:16px;margin-bottom:8px}
   .card p{font-size:14px;color:#b5b5bd;line-height:1.6}
-  footer{margin-top:auto;padding-top:64px;font-size:13px;color:#6e6e76}
-  footer a{color:#a78bfa;text-decoration:none}
+  footer{margin-top:auto;padding:64px 24px 40px;font-size:13px;color:#6e6e76;text-align:center}
 </style>
 </head>
 <body>
-  <div class="logo">✦ Platinium</div>
-  <h1>Créez des applications web <em>en décrivant votre idée</em>.</h1>
-  <p class="sub">Platinium est un créateur d'applications par IA : écrivez votre demande en français, il planifie, génère le code, corrige les erreurs et affiche un aperçu en direct — le tout dans votre navigateur, sans installation.</p>
-  <a class="cta" href="platinium.html">Ouvrir Platinium →</a>
+  <section class="hero">
+    <header>
+      <span class="brand"><img src="assets/logo.png" alt="Platinium"></span>
+    </header>
+    <div class="wrap">
+      <div class="hero-txt">
+        <h1>Créez des applications web <em>en décrivant votre idée</em>.</h1>
+        <p class="sub">Platinium est un créateur d'applications par IA : écrivez votre demande en français, il planifie, génère le code, corrige les erreurs et affiche un aperçu en direct — le tout dans votre navigateur, sans installation.</p>
+        <a class="cta" href="platinium.html">Ouvrir Platinium →</a>
+      </div>
+      <div class="mascot"><img src="assets/mascot.png" alt="La mascotte Platinium"></div>
+    </div>
+  </section>
   <div class="grid">
-    <div class="card"><b>🤖 Génération par IA</b><p>Plan automatique, génération en deux passes, vérifications et réparations intégrées, code visible à tout moment.</p></div>
-    <div class="card"><b>💬 Modification par chat</b><p>Parlez à votre application : « change la police », « corrige ce bouton »… Sélection visuelle des éléments et console intégrée pour les erreurs.</p></div>
-    <div class="card"><b>⚡ 100 % navigateur</b><p>Votre clé API reste chez vous. Aucune installation, sauvegarde locale optionnelle, export HTML en un clic.</p></div>
+    <div class="card">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/></svg>
+      <b>Génération par IA</b>
+      <p>Plan automatique, génération en deux passes, vérifications et réparations intégrées, code visible à tout moment.</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l1.6-3.2A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
+      <b>Modification par chat</b>
+      <p>Parlez à votre application : « change la police », « corrige ce bouton »… Sélection visuelle des éléments et console intégrée pour les erreurs.</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 9.5h-6.5z"/></svg>
+      <b>100 % navigateur</b>
+      <p>Votre clé API reste chez vous. Aucune installation, sauvegarde locale optionnelle, export HTML en un clic.</p>
+    </div>
   </div>
   <footer>Platinium — créateur d'applications web par IA · fonctionne avec Groq, OpenRouter ou CoArena</footer>
 </body>
