@@ -194,6 +194,16 @@
     transition:transform .1s;overflow:hidden;flex-shrink:0;opacity:1;
   }
   .create:active{transform:scale(.92)}
+  .foot-right{display:flex;align-items:center;gap:6px}
+  .mic{
+    background:transparent;color:var(--hint);border:0;border-radius:50%;
+    width:38px;height:38px;min-width:38px;padding:0;cursor:pointer;display:grid;place-items:center;
+    flex-shrink:0;transition:color .15s;
+  }
+  .mic svg{width:19px;height:19px}
+  .mic:hover{color:var(--fg)}
+  .mic.rec{color:#ff453a;animation:micpulse 1.1s ease-in-out infinite}
+  @keyframes micpulse{0%,100%{opacity:1}50%{opacity:.35}}
   .create svg{width:20px;height:20px}
   .create.go svg{animation:fly .5s cubic-bezier(.3,.7,.4,1)}
   @keyframes fly{
@@ -493,9 +503,14 @@
         <textarea id="prompt" placeholder="Ex : un chronomètre avec des tours, en noir et blanc"></textarea>
         <div class="foot">
           <span class="stack">HTML · CSS · JS</span>
-          <button class="create" id="create" aria-label="Créer" title="Créer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          </button>
+          <div class="foot-right">
+            <button class="mic" id="mic" aria-label="Dicter au micro" title="Dicter au micro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            </button>
+            <button class="create" id="create" aria-label="Créer" title="Créer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -525,6 +540,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
+      <button class="tool-btn" id="btn-explain" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
+      </button>
       <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
         <span id="console-badge" style="display:none"></span>
@@ -1911,6 +1929,59 @@ $('prompt').addEventListener('keydown',e=>{
     $('create').click();
   }
 });
+/* ── EXPLIQUER LE CODE SÉLECTIONNÉ ── */
+async function explainSelection(){
+  if(!currentCode){toast('Aucun projet à expliquer');return;}
+  switchTab('preview');
+  switchPreview('code');
+  const sel=String((window.getSelection&&window.getSelection().toString())||'').trim();
+  if(!sel){toast('Sélectionne du code dans l\'onglet Code, puis reclique ici');return;}
+  const snippet=sel.slice(0,4000);
+  addMsg('user','Explique-moi ce code :\n'+snippet);
+  switchTab('chat');
+  if(!activeKey()){addMsg('bot','Ajoute ta clé API dans les paramètres pour que je puisse t\'expliquer le code.');return;}
+  let out='';
+  try{
+    out=await aiChat([
+      {role:'system',content:'Tu expliques du code à l\'utilisateur de Platinium, créateur d\'applications web. En français, sans emoji, ton naturel, tutoiement. Explique ce que fait le fragment sélectionné, simplement et précisément, en 4 à 8 lignes. Markdown léger autorisé (gras, liste courte). Si le fragment contient un problème évident, signale-le dans une dernière phrase courte.'},
+      {role:'user',content:'Application « '+((currentRef&&currentRef.title)||'')+' ».\n\nFRAGMENT SÉLECTIONNÉ :\n'+snippet+'\n\nCONTEXTE (début du code complet) :\n'+String(currentCode).slice(0,8000)}
+    ],{role:'strong',temp:0.3,max:500});
+  }catch(e){}
+  addMsg('bot',String(out).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim()||'Je n\'ai pas pu expliquer ce code (erreur réseau). Réessaie dans un instant.');
+}
+
+/* ── DICTÉE VOCALE ── */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recog=null,recOn=false;
+function toggleMic(){
+  if(!SR){toast('Dictée non compatible avec ce navigateur');return;}
+  if(recOn){try{recog.stop();}catch(e){}return;}
+  try{
+    recog=new SR();
+    recog.lang='fr-FR';
+    recog.interimResults=true;
+    recog.continuous=false;
+    const base=$('prompt').value;
+    recog.onresult=(e)=>{
+      let txt='';
+      for(let i=0;i<e.results.length;i++) txt+=e.results[i][0].transcript;
+      $('prompt').value=(base?base+' ':'')+txt.trim();
+      $('prompt').focus();
+    };
+    recog.onend=()=>{recOn=false;const m=$('mic');if(m)m.classList.remove('rec');};
+    recog.onerror=(e)=>{
+      recOn=false;const m=$('mic');if(m)m.classList.remove('rec');
+      if(e.error==='not-allowed')toast('Autorise le micro pour dicter');
+      else if(e.error!=='no-speech'&&e.error!=='aborted')toast('Dictée impossible');
+    };
+    recog.start();
+    recOn=true;
+    $('mic').classList.add('rec');
+    toast('Dictée en cours…');
+  }catch(e){toast('Dictée indisponible');}
+}
+$('mic').onclick=toggleMic;
+
 function lastBotQuestion(){
   const msgs=(currentRef&&currentRef.msgs)||[];
   for(let i=msgs.length-1;i>=0;i--){
