@@ -98,6 +98,8 @@
   }
   .work{align-self:stretch;margin:0 0 18px;color:var(--muted);font-size:16px}
   .work-time{font-size:14px;color:var(--hint);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .work.done .work-time{cursor:pointer}
+  .work.folded .work-list{display:none}
   .work-group{margin:10px 0 0}
   .work-group b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--fg);cursor:pointer}
   .work-group b .w-ico{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
@@ -1555,9 +1557,14 @@ function finishWork(failed){
   if(!workEl) return;
   if(workTimer){ clearInterval(workTimer); workTimer=null; }
   workEl.classList.add('done');
+  workEl.classList.add('folded');
   const s=Math.floor((Date.now()-workStart)/1000);
   const el=workEl.querySelector('.work-time');
-  if(el) el.textContent=(failed?'Interrompu après ':'Terminé en ')+Math.floor(s/60)+'min '+(s%60)+'s';
+  if(el){
+    el.textContent=(failed?'Interrompu après ':'Terminé en ')+Math.floor(s/60)+'min '+(s%60)+'s';
+    const box=workEl;
+    el.onclick=()=>box.classList.toggle('folded');
+  }
   workEl=null;
 }
 
@@ -1626,7 +1633,8 @@ async function createProject(v){
     switchPreview('frame');
     loadFrame(p.code);
     toast(activeKey()?'App créée !':'Mode démo : modèle généré');
-    addMsg('bot',r?summaryText('create',r,p.title):'App « '+p.title+' » générée (mode démo : modèle prédéfini).');
+    if(r) await addSummary('create',r,p.title);
+    else addMsg('bot','App « '+p.title+' » générée (mode démo : modèle prédéfini).');
   }catch(e){
     const i=projects.indexOf(p);
     if(i>=0) projects.splice(i,1);
@@ -1655,7 +1663,7 @@ async function editProject(p,v,sel){
       switchPreview('frame');
       loadFrame(p.code);
       toast('App modifiée');
-      addMsg('bot',summaryText('edit',r,p.title));
+      await addSummary('edit',r,p.title);
     }else{
       p.code=generateApp(v);
       p.title=snippet(v);
@@ -1859,6 +1867,20 @@ function renderChat(){
   setIntro(!list.length);
 }
 function stripEmoji(t){return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\u00a0 /g,' ').replace(/[ \t]{2,}/g,' ').trim();}
+async function addSummary(kind,r,title){
+  const fallback=summaryText(kind,r,title);
+  let text='';
+  try{
+    const raw=await aiChat([
+      {role:'system',content:'Rédige en français UNE seule phrase courte (25 mots maximum), naturelle et sans emoji, résumant ce qui vient d\'être fait sur l\'application web de l\'utilisateur. Réponds uniquement par la phrase, sans préambule, sans guillemets ni liste.'},
+      {role:'user',content:fallback}
+    ],{role:'fast',temp:0.4,max:150});
+    text=String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').split('\n').map(l=>l.trim()).filter(Boolean)[0]||'';
+    text=text.replace(/^["«»\s]+|["«».\s]+$/g,'');
+    if(text.length>220) text='';
+  }catch(e){}
+  addMsg('bot',text||fallback);
+}
 function summaryText(kind,r,title){
   const L=[];
   if(kind==='create'){
