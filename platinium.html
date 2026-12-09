@@ -222,10 +222,6 @@
   .bench-btn:active{transform:scale(.98)}
   #gModelId{margin-top:10px}
   .link-btn{display:block;background:none;border:0;padding:0;margin-top:12px;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
-  .plan-actions{display:flex;gap:8px;margin-top:10px}
-  .plan-actions button{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-  .plan-ok{background:var(--btn-bg);color:var(--btn-fg)}
-  .plan-no{background:var(--chip);color:var(--fg)}
   .api-box label{display:block;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
   .api-box input,.api-box select{
     width:100%;background:var(--chip);border:0;border-radius:14px;
@@ -1272,10 +1268,6 @@ async function buildApp(prompt) {
     workNote('Plan', 'lecture de la demande');
     const spec = await makeSpec(prompt);
     workNote('Plan', (spec.fonctions || []).slice(0, 5).join(' · ') || prompt.slice(0, 80));
-    workHold('Plan prêt. En attente de toi.');
-    const accepted = await askPlanApproval(spec);
-    if (!accepted) { const e = new Error('plan annulé'); e.cancelled = true; throw e; }
-    workResume();
     let code = await generateCode(prompt, spec);
     const r = await repairLoop(code, 2, setStatus, spec);
     if (!r.code || !/<html/i.test(r.code)) throw new Error('Aucun fichier HTML reçu');
@@ -1335,13 +1327,6 @@ async function makeSpec(prompt) {
   } catch {
     return { titre: prompt.slice(0, 40), fonctions: [prompt], criteres: [], _fallback: true };
   }
-}
-
-function reportText(r) {
-  if (r._reverted) return 'Modification annulée : version précédente conservée.';
-  if (r.problems && r.problems.length) return `Terminé avec ${r.problems.length} point(s) restant(s).`;
-  if (r.fixes) return `Vérifié et corrigé (${r.fixes} correction${r.fixes > 1 ? 's' : ''}).`;
-  return 'Vérifié : aucune erreur détectée.';
 }
 
 /* ── Helpers conservés ── */
@@ -1485,36 +1470,6 @@ async function repairLoop(code, rounds, status, spec) {
   return { code: best, problems: bestProblems || [], fixes };
 }
 
-/* Plan approval UI (conservé) */
-function specText(s) {
-  const lines = ['Plan :'];
-  (s.fonctions || []).forEach(f => lines.push('• ' + f));
-  return lines.join('\n');
-}
-function askPlanApproval(spec) {
-  return new Promise(resolve => {
-    switchTab('chat');
-    $('generating').classList.remove('on');
-    const txt = specText(spec) + '\n\nCe plan est correct ?';
-    if (currentRef) { currentRef.msgs = currentRef.msgs || []; currentRef.msgs.push({ kind: 'bot', text: txt }); }
-    setIntro(false);
-    const wrap = document.createElement('div');
-    wrap.className = 'msg-bot';
-    wrap.textContent = txt;
-    const row = document.createElement('div');
-    row.className = 'plan-actions';
-    const ok = document.createElement('button'); ok.className = 'plan-ok'; ok.textContent = 'Générer';
-    const no = document.createElement('button'); no.className = 'plan-no'; no.textContent = 'Annuler';
-    const done = v => { row.remove(); resolve(v); };
-    ok.onclick = () => { addMsg('user', 'Plan validé'); done(true); };
-    no.onclick = () => { addMsg('user', 'Annuler'); done(false); };
-    row.append(ok, no);
-    wrap.appendChild(row);
-    $('msgs').appendChild(wrap);
-    const s = document.querySelector('.chat-scroll');
-    s.scrollTop = s.scrollHeight;
-  });
-}
 function setStatus(t) { const el = $('genText'); if (el) el.textContent = t; }
 
 /* ── Fil d'activité dans le chat (outils en direct) ── */
@@ -1596,16 +1551,6 @@ function workNote(title, detail){
   }
   scrollChat();
 }
-function workHold(text){
-  if(workTimer){ clearInterval(workTimer); workTimer=null; }
-  const el=workEl&&workEl.querySelector('.work-time');
-  if(el) el.textContent=text;
-}
-function workResume(){
-  if(!workEl||workTimer) return;
-  workTimer=setInterval(workTick,1000);
-  workTick();
-}
 function finishWork(failed){
   if(!workEl) return;
   if(workTimer){ clearInterval(workTimer); workTimer=null; }
@@ -1665,27 +1610,21 @@ async function createProject(v){
     startWork();
     setStatus('Génération en cours…');
   }
-  addMsg('bot',activeKey()?'Je prépare le plan de ton application…':'Génération de ton application en cours…',true);
-
   try{
-    let note;
     if(activeKey()){
       const r=await buildApp(v);
       p.spec=r.spec;
       p.code=r.code;
       p.title=(r.spec&&typeof r.spec.titre==='string'&&r.spec.titre.trim())?r.spec.titre.trim().slice(0,48):snippet(v);
-      note=reportText(r)+(r.manques&&r.manques.length?'\nRelecture : '+r.manques.length+' élément(s) du plan ajouté(s).':'');
     }else{
       p.code=generateApp(v);
       p.title=snippet(v);
-      note='Mode démo actif (ajoute une clé API dans Paramètres pour la génération IA sur mesure).';
     }
     currentCode=p.code;currentProject=p.title;
     showTitle(p);
     switchPreview('frame');
     loadFrame(p.code);
     toast(activeKey()?'App créée !':'Mode démo : modèle généré');
-    addMsg('bot','App « '+p.title+' » prête.\n'+note+'\n\n'+previewHint('open'));
   }catch(e){
     const i=projects.indexOf(p);
     if(i>=0) projects.splice(i,1);
@@ -1704,7 +1643,6 @@ async function editProject(p,v,sel){
   addMsg('user',sel?'Sélection ('+pickLabel(sel)+') : '+v:v);
   if(activeKey()) startWork();
   setStatus('Modification…');
-  addMsg('bot','Modification en cours…',true);
   try{
     if(activeKey()){
       const r=await updateApp(p,v,sel);
@@ -1715,7 +1653,6 @@ async function editProject(p,v,sel){
       switchPreview('frame');
       loadFrame(p.code);
       toast('App modifiée');
-      addMsg('bot',reportText(r)+'\n\n'+previewHint('result'));
     }else{
       p.code=generateApp(v);
       p.title=snippet(v);
