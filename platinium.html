@@ -1677,12 +1677,12 @@ async function detectIntent(prompt,hasProject){
   try{
     const raw=await aiChat([
       {role:'system',content:hasProject
-        ?'Classifie la demande de l\'utilisateur. Réponds UNIQUEMENT par un mot : "chat" s\'il veut discuter, saluer ou poser une question sans demander de changement ; "edit" s\'il demande une modification de l\'application.'
+        ?'Classifie la demande de l\'utilisateur. Réponds UNIQUEMENT par un mot : "chat" s\'il veut discuter, saluer ou poser une question générale sans rapport avec le code ; "analyze" s\'il demande d\'examiner le code, de trouver ce qui ne fonctionne pas ou un problème logique, sans demander de changement ; "edit" s\'il demande une modification de l\'application.'
         :'Classifie la demande de l\'utilisateur. Réponds UNIQUEMENT par un mot : "chat" s\'il veut discuter, saluer ou poser une question sans demander d\'application ; "create" s\'il veut une application.'},
       {role:'user',content:prompt}
     ],{role:'fast',temp:0,max:20});
     const t=String(raw).toLowerCase();
-    return /edit|modif/.test(t)?'edit':/creat|cr[ée]er|nouveau/.test(t)?'create':'chat';
+    return /analy|inspect|debug|d[ée]bug|examin/.test(t)?'analyze':/edit|modif/.test(t)?'edit':/creat|cr[ée]er|nouveau/.test(t)?'create':'chat';
   }catch(e){ return hasProject?'edit':'create'; }
 }
 async function chatReply(v,proj){
@@ -1693,6 +1693,16 @@ async function chatReply(v,proj){
     ],{role:'fast',temp:0.6,max:300});
     return String(raw).trim()||'Bien reçu ! Décris une modification quand tu veux.';
   }catch(e){ return 'Je n\'ai pas pu répondre (erreur réseau). Reformule ta question.'; }
+}
+async function analyzeReply(v,p){
+  try{
+    const code=String((p&&p.code)||'').slice(0,60000);
+    const raw=await aiChat([
+      {role:'system',content:'Tu analyses le code d\'une application web (fourni par Platinium). En français, sans emoji, sans markdown, en 2 à 4 phrases courtes : identifie ce qui ne fonctionne pas ou le problème logique, dis où il se situe (fonction ou partie de l\'app) et quoi corriger. Ne modifie rien et ne réécris pas le code.'},
+      {role:'user',content:'Application « '+((p&&p.title)||'')+' ».\nDemande : '+v+'\n\nCODE COMPLET :\n'+code}
+    ],{role:'strong',temp:0.2,max:600});
+    return String(raw).replace(/```[a-z]*/gi,'').replace(/```/g,'').trim()||'Je n\'ai rien trouvé d\'anormal dans le code. Décris le symptôme observé pour m\'aider à cerner le problème.';
+  }catch(e){ return 'Je n\'ai pas pu analyser le code (erreur réseau). Reformule ta demande.'; }
 }
 async function introMsg(kind,title,prompt){
   let intro='';
@@ -1732,6 +1742,11 @@ $('create').onclick=async()=>{
       if(intent==='chat'){
         addMsg('user',v);
         addMsg('bot',await chatReply(v,cur));
+        return;
+      }
+      if(intent==='analyze'&&cur&&cur.code){
+        addMsg('user',v);
+        addMsg('bot',await analyzeReply(v,cur));
         return;
       }
     }
