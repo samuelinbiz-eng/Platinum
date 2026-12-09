@@ -1368,13 +1368,36 @@ function parseEdits(raw) {
   return a;
 }
 
+function editContext(code, instruction) {
+  const LIMIT = 30000;
+  if (code.length <= LIMIT) return 'FICHIER :\n' + code;
+  const map = inspectProject(code);
+  const lines = code.split('\n');
+  const kw = String(instruction || '').toLowerCase().split(/[^a-z\u00e0-\u00ff0-9_]+/).filter(w => w.length > 3);
+  const keep = new Array(lines.length).fill(false);
+  lines.forEach((l, i) => {
+    const ll = l.toLowerCase();
+    if (kw.some(w => ll.includes(w))) {
+      for (let k = Math.max(0, i - 5); k <= Math.min(lines.length - 1, i + 5); k++) keep[k] = true;
+    }
+  });
+  for (let i = 0; i < Math.min(80, lines.length); i++) keep[i] = true;
+  for (let i = Math.max(0, lines.length - 30); i < lines.length; i++) keep[i] = true;
+  let out = '', gap = false;
+  lines.forEach((l, i) => {
+    if (keep[i]) { out += (gap ? '\u22ef lignes non li\u00e9es \u00e0 la demande\n' : '') + l + '\n'; gap = false; }
+    else gap = true;
+  });
+  workNote('Lecture du projet', 'fichier volumineux : sections liées à la demande');
+  return 'CARTE :\n' + map.summary + '\n\nFICHIER (sections liées à la demande, le reste résumé) :\n' + out.trim();
+}
 async function editCode(code, instruction) {
   const map = inspectProject(code);
   workNote('Lecture du projet', map.summary);
   workNote('Modification ciblée', 'recherche des extraits à remplacer');
   const raw = await aiChat([
     { role: 'system', content: 'Tu modifies un fichier HTML. Réponds UNIQUEMENT par un JSON [{"old":"extrait exact et unique copié du fichier","new":"remplacement"}]. Ne change rien d\'autre. Pour une police, importe-la depuis fonts.googleapis.com et remplace les font-family.' },
-    { role: 'user', content: instruction + '\n\nCARTE :\n' + map.summary + '\n\nFICHIER :\n' + code }
+    { role: 'user', content: instruction + '\n\n' + editContext(code, instruction) }
   ], { role: 'strong', temp: 0.1, max: 4000 });
   const edits = parseEdits(raw);
   const next = applyEdits(code, edits);
@@ -1393,6 +1416,16 @@ async function fullFix(code, instruction) {
   return html;
 }
 
+async function checkCriteria(code, spec) {
+  if (!spec || !Array.isArray(spec.criteres) || !spec.criteres.length) return [];
+  workNote('Critères du plan', 'vérification des ' + spec.criteres.length + ' critères');
+  const raw = await aiChat([
+    { role: 'system', content: 'Tu vérifies qu\'un fichier HTML respecte des critères. Réponds UNIQUEMENT par un JSON {"ok":true} si tout est respecté, sinon {"ok":false,"manques":["critère non respecté : raison courte"]}.' },
+    { role: 'user', content: 'CRITÈRES :\n- ' + spec.criteres.join('\n- ') + '\n\nFICHIER :\n' + String(code).slice(0, 20000) }
+  ], { role: 'fast', temp: 0.1, max: 800 });
+  const j = parseJson(raw);
+  return (j && j.ok !== true && Array.isArray(j.manques)) ? j.manques.filter(x => typeof x === 'string' && x.trim()).slice(0, 5) : [];
+}
 async function buildApp(prompt) {
   startWork();
   try {
@@ -1401,8 +1434,21 @@ async function buildApp(prompt) {
     workNote('Plan', (spec.fonctions || []).slice(0, 5).join(' · ') || prompt.slice(0, 80));
     let code = await generateCode(prompt, spec);
     code = await enrichCode(code, spec, prompt);
-    const r = await repairLoop(code, 3, setStatus, spec);
+    let r = await repairLoop(code, 3, setStatus, spec);
     if (!r.code || !/<html/i.test(r.code)) throw new Error('Aucun fichier HTML reçu');
+    if (!r.problems.length) {
+      try {
+        const manques = await checkCriteria(r.code, spec);
+        if (manques.length) {
+          workNote('Critères du plan', manques.length + ' critère(s) non respecté(s)');
+          const fixed = await fixProblems(r.code, manques);
+          const r2 = await repairLoop(fixed, 2, setStatus, spec);
+          if (r2.code && /<html/i.test(r2.code) && r2.problems.length <= r.problems.length) r = r2;
+        } else {
+          workNote('Critères du plan', 'tous respectés');
+        }
+      } catch (e) {}
+    }
     finishWork(false);
     return { spec, code: r.code, problems: r.problems || [], fixes: r.fixes || 0, manques: [] };
   } catch (e) {
@@ -1427,6 +1473,8 @@ async function updateApp(p, request, selection) {
     }
     const errs = APP_LOG.filter(l => l.level === 'error').slice(-5).map(l => l.msg).join('\n- ');
     if (errs) instr += '\n\nERREURS RÉCENTES DE LA CONSOLE DE L\'APP (corrige-les si liées à la demande) :\n- ' + errs;
+    const ch = Array.isArray(p.changes) ? p.changes.slice(-8) : [];
+    if (ch.length) instr += '\n\nMODIFICATIONS PRÉCÉDENTES (les plus récentes en dernier) :\n' + ch.map(c => '- [' + c.d + '] ' + c.t).join('\n');
     let next;
     try { next = await editCode(prev, instr); }
     catch (e) { next = await fullFix(prev, instr + '\n\nErreur du correctif ciblé : ' + e.message); }
@@ -1662,6 +1710,25 @@ async function checkAll(code, spec) {
   if (p.length) return p;
   return [];
 }
+async function fixProblems(code, problems) {
+  try {
+    const map = inspectProject(code);
+    workNote('Réparation', 'correctif ciblé');
+    const raw = await aiChat([
+      { role: 'system', content: 'Tu corriges un fichier HTML. Réponds UNIQUEMENT par un JSON [{"old":"extrait exact et unique copié du fichier","new":"remplacement"}]. Ne change rien d\'autre.' },
+      { role: 'user', content: 'Corrige ces problèmes :\n- ' + problems.join('\n- ') + '\n\nCARTE :\n' + map.summary + '\n\nFICHIER :\n' + code }
+    ], { role: 'strong', temp: 0.1, max: 4000 });
+    const edits = parseEdits(raw);
+    const next = applyEdits(code, edits);
+    if (next && next !== code) { workNote('Réparation', 'correctif ciblé appliqué'); return next; }
+  } catch (e) {}
+  workNote('Réparation', 'réécriture complète du fichier');
+  const raw = await aiChat([
+    { role: 'system', content: 'Corrige le HTML. Réponds uniquement par le fichier HTML complet dans ```html.' },
+    { role: 'user', content: 'Problèmes :\n- ' + problems.join('\n- ') + '\n\nFICHIER :\n' + code }
+  ], { role: 'strong', temp: 0.1, max: 16000 });
+  return extractHtml(raw);
+}
 async function repairLoop(code, rounds, status, spec) {
   let best = code, bestProblems = null, fixes = 0;
   for (let i = 0; i <= rounds; i++) {
@@ -1672,11 +1739,7 @@ async function repairLoop(code, rounds, status, spec) {
     if (i === rounds) break;
     workNote('Réparation', problems[0].slice(0, 90));
     try {
-      const raw = await aiChat([
-        { role: 'system', content: 'Corrige le HTML. Réponds uniquement par le fichier HTML complet dans ```html.' },
-        { role: 'user', content: 'Problèmes :\n- ' + problems.join('\n- ') + '\n\nFICHIER :\n' + code }
-      ], { role: 'strong', temp: 0.1, max: 16000 });
-      code = extractHtml(raw);
+      code = await fixProblems(code, problems);
       fixes++;
       workNote('Réparation', 'correctif appliqué');
     } catch (e) { break; }
@@ -2108,7 +2171,9 @@ async function editProject(p,v,sel,skipUser){
         if(p.history.length>3)p.history.shift();
       }
       p.code=r.code;
-      p.prompt=p.prompt+' — '+v;
+      p.changes=Array.isArray(p.changes)?p.changes:[];
+      p.changes.push({d:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),t:v});
+      if(p.changes.length>30)p.changes.shift();
       currentCode=p.code;
       persistProjects();
       switchPreview('frame');
@@ -2513,6 +2578,35 @@ function undoProject(p){
   renderList();
   toast('Modification annulée');
 }
+function showChanges(p){
+  const ex=document.getElementById('changes-panel');
+  if(ex){
+    if(ex.dataset.proj===p.title){ex.remove();return;}
+    ex.remove();
+  }
+  const m=document.createElement('div');m.id='changes-panel';m.className='console-panel';m.dataset.proj=p.title;
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Modifications de \u00ab '+p.title+' \u00bb';
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  const ch=Array.isArray(p.changes)?p.changes.slice().reverse():[];
+  if(!ch.length){
+    const e=document.createElement('p');e.className='console-empty';
+    e.textContent='Aucune modification enregistrée pour ce projet.';
+    list.appendChild(e);
+  }else{
+    ch.forEach(c=>{
+      const d=document.createElement('div');d.className='console-line';
+      const b=document.createElement('b');b.textContent=c.d;
+      const sp=document.createElement('span');sp.textContent=c.t;
+      d.appendChild(b);d.appendChild(sp);list.appendChild(d);
+    });
+  }
+  m.appendChild(list);
+  document.body.appendChild(m);
+}
 function renameProject(p){
   const n=window.prompt('Nouveau nom du projet',p.title);
   if(n&&n.trim()){
@@ -2530,6 +2624,7 @@ function showProjMenu(p,btn){
   const items=[
     ['Renommer',()=>renameProject(p)],
     ['Annuler la dernière modification',()=>undoProject(p)],
+    ['Modifications ('+(Array.isArray(p.changes)?p.changes.length:0)+')',()=>showChanges(p)],
     [p.archived?'Désarchiver':'Archiver',()=>{
       p.archived=!p.archived;persistProjects();renderList();
       toast(p.archived?'Projet archivé':'Projet désarchivé');
