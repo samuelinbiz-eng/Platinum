@@ -117,15 +117,13 @@
   .work{align-self:stretch;margin:0 0 18px;color:var(--muted);font-size:16px}
   .work-time{font-size:14px;color:var(--hint);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
   .work.done .work-time{cursor:pointer}
-  .work.done .work-time::after{content:" \2713";color:#3fb950;font-weight:800}
   .work.folded .work-list{display:none}
   .work-group{margin:10px 0 0}
   .work-group b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--fg);cursor:pointer}
   .work-group b .w-ico{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
   .work-group b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .work:not(.done) .work-group:last-child:not(.done-step) b::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg);margin-left:8px;flex-shrink:0;animation:pulse 1s ease-in-out infinite}
+  .work:not(.done) .work-group:last-child b::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg);margin-left:8px;flex-shrink:0;animation:pulse 1s ease-in-out infinite}
   .work-group b .cnt{margin-left:auto;font-size:13px;font-weight:600;color:var(--hint);flex-shrink:0}
-  .work-group.done-step b::after{content:"\2713";margin-left:8px;color:#3fb950;font-weight:800;flex-shrink:0}
   .work-detail{display:flex;align-items:center;gap:7px;margin:5px 0 0 25px;font-size:15px;color:var(--muted);min-width:0}
   .work-detail .w-ico{width:14px;height:14px;flex-shrink:0;color:var(--hint);opacity:.85}
   .work-detail span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1527,9 +1525,10 @@ async function generateCode(prompt, spec) {
     { role: 'system', content: SYS_GEN },
     { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
-    workProgress('Génération du fichier', (String(full||'').split('\n').length) + ' lignes écrites…');
+    workProgress('Génération du fichier', 'passe 1 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p1');
   });
   const html = extractHtml(raw);
+  workDropProgress('p1');
   workNote('Génération du fichier', 'passe 1 : ' + html.split('\n').length + ' lignes');
   return html;
 }
@@ -1540,9 +1539,10 @@ async function enrichCode(code, spec, prompt) {
     { role: 'system', content: 'Voici le squelette d\'une application HTML. Complète-le : implémente toute la logique JavaScript prévue par le PLAN (chaque fonction listée doit vraiment fonctionner), affine les interactions, les états, les cas limites et les animations. Garde la structure HTML existante. Réponds UNIQUEMENT par le fichier HTML complet dans ```html. Les CDN publics et les polices Google Fonts (link ou @import) sont autorisés. Pas de localStorage, sessionStorage, alert, confirm ni prompt.' },
     { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
-    workProgress('Génération du fichier', 'passe 2 : ' + (String(full||'').split('\n').length) + ' lignes écrites…');
+    workProgress('Génération du fichier', 'passe 2 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p2');
   });
   const html = extractHtml(raw);
+  workDropProgress('p2');
   workNote('Génération du fichier', html.split('\n').length + ' lignes au total');
   return html;
 }
@@ -1997,9 +1997,11 @@ function startWork(){
   $('msgs').appendChild(workEl);
   lastWorkEl=workEl;
   if(thinkStart){
-    const ts=Math.max(1,Math.round((Date.now()-thinkStart)/1000));
+    const ts=thinkStart;
     thinkStart=0;
-    workNote('Réflexion','intention et annonce en '+ts+' s');
+    workNote('Réflexion','détection d’intention et annonce');
+    const wg=workEl.querySelector('.work-list .work-group:last-child');
+    if(wg) wg.dataset.t0=String(ts);
   }
   workTimer=setInterval(workTick,1000);
   scrollChat();
@@ -2036,16 +2038,18 @@ function detailIcon(t){
   if(/remplac|appliqu|correctif|écrit|style|script/.test(t)) return 'pen';
   return 'file';
 }
-function workProgress(title, text){
+function workProgress(title, text, key){
   if(!workEl||!text) return;
   const list=workEl.querySelector('.work-list');
   let g=list.lastElementChild;
   if(!g||g.dataset.title!==title){ workNote(title); g=list.lastElementChild; }
   if(!g) return;
-  let d=g.querySelector('.work-progress');
+  key=key||'live';
+  let d=g.querySelector('.work-progress[data-key="'+key+'"]');
   if(!d){
     d=document.createElement('div');
     d.className='work-detail work-progress';
+    d.dataset.key=key;
     d.innerHTML=wsvg(detailIcon(text))+'<span></span>';
     g.appendChild(d);
   }
@@ -2053,25 +2057,45 @@ function workProgress(title, text){
   syncGroup(g);
   scrollChat();
 }
+function workDropProgress(key){
+  if(!workEl||!key) return;
+  const d=workEl.querySelector('.work-progress[data-key="'+key+'"]');
+  if(d&&d.parentNode){ const g=d.parentNode; d.remove(); syncGroup(g); }
+}
 function syncGroup(g){
   if(!g) return;
-  const n=g.querySelectorAll('.work-detail').length;
   const c=g.querySelector('.cnt');
-  if(c) c.textContent=n?('· '+n+' action'+(n>1?'s':'')):'';
+  if(!c) return;
+  if(g.dataset.done){ completeGroup(g); return; }
+  const n=g.querySelectorAll('.work-detail').length;
+  c.textContent=n?('· '+n+' action'+(n>1?'s':'')):'';
 }
-function markPrevDone(list){
+function completeGroup(g){
+  if(!g||g.dataset.done) return;
+  g.dataset.done='1';
+  const t0=parseInt(g.dataset.t0||'0',10);
+  const secs=t0?Math.max(1,Math.round((Date.now()-t0)/1000)):0;
+  const c=g.querySelector('.cnt');
+  if(c){
+    const n=g.querySelectorAll('.work-detail').length;
+    const base=n?('· '+n+' action'+(n>1?'s':'')):'';
+    c.textContent=(base?base+' · ':'')+(secs?secs+' s':'');
+  }
+}
+function completePrevGroups(list){
   if(!list) return;
-  list.querySelectorAll('.work-group:not(.done-step)').forEach(g=>g.classList.add('done-step'));
+  list.querySelectorAll('.work-group:not([data-done])').forEach(completeGroup);
 }
 function workNote(title, detail){
   if(!workEl||!title) return;
   const list=workEl.querySelector('.work-list');
   let g=list.lastElementChild;
   if(!g||g.dataset.title!==title){
-    markPrevDone(list);
+    completePrevGroups(list);
     g=document.createElement('div');
     g.className='work-group';
     g.dataset.title=title;
+    g.dataset.t0=String(Date.now());
     const b=document.createElement('b');
     b.innerHTML=wsvg(groupIcon(title))+'<span></span>';
     b.lastElementChild.textContent=title;
@@ -2108,8 +2132,7 @@ function finishWork(failed){
   if(!workEl) return;
   if(workTimer){ clearInterval(workTimer); workTimer=null; }
   workEl.classList.add('done');
-  const wlist=workEl.querySelector('.work-list');
-  if(wlist) wlist.querySelectorAll('.work-group').forEach(g=>g.classList.add('done-step'));
+  completePrevGroups(workEl.querySelector('.work-list'));
   const s=Math.floor((Date.now()-workStart)/1000);
   const el=workEl.querySelector('.work-time');
   if(el) el.textContent=(failed?'Interrompu après ':'Terminé en ')+Math.floor(s/60)+'min '+(s%60)+'s';
