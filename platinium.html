@@ -117,12 +117,15 @@
   .work{align-self:stretch;margin:0 0 18px;color:var(--muted);font-size:16px}
   .work-time{font-size:14px;color:var(--hint);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
   .work.done .work-time{cursor:pointer}
+  .work.done .work-time::after{content:" \2713";color:#3fb950;font-weight:800}
   .work.folded .work-list{display:none}
   .work-group{margin:10px 0 0}
   .work-group b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--fg);cursor:pointer}
   .work-group b .w-ico{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
   .work-group b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .work:not(.done) .work-group:last-child b::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg);margin-left:auto;flex-shrink:0;animation:pulse 1s ease-in-out infinite}
+  .work:not(.done) .work-group:last-child:not(.done-step) b::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg);margin-left:8px;flex-shrink:0;animation:pulse 1s ease-in-out infinite}
+  .work-group b .cnt{margin-left:auto;font-size:13px;font-weight:600;color:var(--hint);flex-shrink:0}
+  .work-group.done-step b::after{content:"\2713";margin-left:8px;color:#3fb950;font-weight:800;flex-shrink:0}
   .work-detail{display:flex;align-items:center;gap:7px;margin:5px 0 0 25px;font-size:15px;color:var(--muted);min-width:0}
   .work-detail .w-ico{width:14px;height:14px;flex-shrink:0;color:var(--hint);opacity:.85}
   .work-detail span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1958,7 +1961,7 @@ async function repairLoop(code, rounds, status, spec) {
 function setStatus(t) { const el = $('genText'); if (el) el.textContent = t; }
 
 /* ── Fil d'activité dans le chat (outils en direct) ── */
-let workEl=null, lastWorkEl=null, workTimer=null, workStart=0;
+let workEl=null, lastWorkEl=null, workTimer=null, workStart=0, thinkStart=0;
 const uiPanels=new WeakMap();
 function savePanel(key,el){
   if(!currentRef||!el) return;
@@ -1993,6 +1996,11 @@ function startWork(){
   workEl.innerHTML='<div class="work-time">Travaille depuis 0min 0s</div><div class="work-list"></div>';
   $('msgs').appendChild(workEl);
   lastWorkEl=workEl;
+  if(thinkStart){
+    const ts=Math.max(1,Math.round((Date.now()-thinkStart)/1000));
+    thinkStart=0;
+    workNote('Réflexion','intention et annonce en '+ts+' s');
+  }
   workTimer=setInterval(workTick,1000);
   scrollChat();
 }
@@ -2042,13 +2050,25 @@ function workProgress(title, text){
     g.appendChild(d);
   }
   d.lastElementChild.textContent=text;
+  syncGroup(g);
   scrollChat();
+}
+function syncGroup(g){
+  if(!g) return;
+  const n=g.querySelectorAll('.work-detail').length;
+  const c=g.querySelector('.cnt');
+  if(c) c.textContent=n?('· '+n+' action'+(n>1?'s':'')):'';
+}
+function markPrevDone(list){
+  if(!list) return;
+  list.querySelectorAll('.work-group:not(.done-step)').forEach(g=>g.classList.add('done-step'));
 }
 function workNote(title, detail){
   if(!workEl||!title) return;
   const list=workEl.querySelector('.work-list');
   let g=list.lastElementChild;
   if(!g||g.dataset.title!==title){
+    markPrevDone(list);
     g=document.createElement('div');
     g.className='work-group';
     g.dataset.title=title;
@@ -2056,6 +2076,9 @@ function workNote(title, detail){
     b.innerHTML=wsvg(groupIcon(title))+'<span></span>';
     b.lastElementChild.textContent=title;
     b.onclick=()=>g.classList.toggle('closed');
+    const c=document.createElement('span');
+    c.className='cnt';
+    b.appendChild(c);
     g.appendChild(b);
     list.appendChild(g);
   }
@@ -2066,6 +2089,7 @@ function workNote(title, detail){
     d.lastElementChild.textContent=detail;
     g.appendChild(d);
   }
+  syncGroup(g);
   scrollChat();
 }
 function foldWork(){
@@ -2084,6 +2108,8 @@ function finishWork(failed){
   if(!workEl) return;
   if(workTimer){ clearInterval(workTimer); workTimer=null; }
   workEl.classList.add('done');
+  const wlist=workEl.querySelector('.work-list');
+  if(wlist) wlist.querySelectorAll('.work-group').forEach(g=>g.classList.add('done-step'));
   const s=Math.floor((Date.now()-workStart)/1000);
   const el=workEl.querySelector('.work-time');
   if(el) el.textContent=(failed?'Interrompu après ':'Terminé en ')+Math.floor(s/60)+'min '+(s%60)+'s';
@@ -2302,6 +2328,7 @@ $('create').onclick=async()=>{
   $('prompt').value='';
   writeStorage({promptDraft:''});
   busy=true;
+  thinkStart=Date.now();
   try{
     if(editing){
       const prop=lastBotQuestion();
