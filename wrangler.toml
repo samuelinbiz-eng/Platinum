@@ -1,0 +1,20 @@
+# Configuration du proxy Platinium — Cloudflare Workers
+# Le fournisseur du plan gratuit est CoArena, modèle GPT-6-luna.
+# TA CLÉ API ne va JAMAIS ici : uniquement via `wrangler secret put API_KEY`.
+
+name = "platinium-proxy"
+main = "server/worker.js"
+compatibility_date = "2024-01-01"
+
+[[kv_namespaces]]
+binding = "QUOTA"
+# Étape 2 du guide (server/README.md) : wrangler kv:namespace create QUOTA
+# puis colle l'id retourné ci-dessous :
+id = "A_REMPLACER_ID_DU_NAMESPACE_QUOTA"
+
+[vars]
+API_URL = "https://coarena.ai/api/v1/chat/completions"
+MODEL = "GPT-6-luna"
+DAILY_LIMIT = "40"
+MAX_TOKENS = "16000"
+ALLOWED_ORIGIN = "https://samuelinbiz-eng.github.io"

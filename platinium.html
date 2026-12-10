@@ -1134,6 +1134,22 @@ $('overlay').onclick=()=>closeSheet();
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2300);}
 
 /* ── EXPORTER (HTML) ── */
+/* ─── Filigrane « Créé avec Platinium » ───
+   Gratuit (sans clé API perso) : badge dans l'aperçu + export.
+   Clé API perso (plan Pro) : aucun filigrane. */
+function watermarkOn(){return !activeKey();}
+const WM_URL='https://samuelinbiz-eng.github.io/Platinum/';
+function watermarkHtml(){
+  return '<a data-platinium-wm href="'+WM_URL+'" target="_blank" rel="noopener" style="position:fixed;bottom:12px;right:12px;z-index:2147483647;display:inline-flex;align-items:center;padding:7px 13px;border-radius:999px;background:#000;color:#fff;font:600 12px/1 system-ui,-apple-system,sans-serif;text-decoration:none;opacity:.85;box-shadow:0 2px 10px rgba(0,0,0,.3);letter-spacing:.2px">Cr\u00e9\u00e9 avec Platinium</a>';
+}
+function injectWatermark(code){
+  if(!watermarkOn()) return String(code||'');
+  let out=String(code||'');
+  if(out.indexOf('data-platinium-wm')!==-1) return out;
+  const wm=watermarkHtml();
+  if(/<\/body>/i.test(out)) return out.replace(/<\/body>/i,wm+'</body>');
+  return out+wm;
+}
 /* ─── Compte (Firebase Auth) ───
    Remplis FIREBASE_CONFIG avec les valeurs de ta console Firebase
    (Paramètres du projet > Vos applications > SDK). Tant que la config
@@ -1245,17 +1261,17 @@ function updateAuthUI(){
 function googleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.1h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.6z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5.1L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.9c.9-3 3.6-5 6.8-5z"/></svg>';}
 function msSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="1" y="1" width="10.5" height="10.5" fill="#F25022"/><rect x="12.5" y="1" width="10.5" height="10.5" fill="#7FBA00"/><rect x="1" y="12.5" width="10.5" height="10.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/></svg>';}
 function appleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.7zM14.4 5.7c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.8-1.4z"/></svg>';}
-
 function exportHtml(){
   if(!currentCode){toast('Aucun projet à exporter');return;}
-  const blob=new Blob([currentCode],{type:'text/html'});
+  const wm=watermarkOn();
+  const blob=new Blob([wm?injectWatermark(currentCode):currentCode],{type:'text/html'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;
   a.download=(currentProject||'app').replace(/[^\w\-]+/g,'_').slice(0,60)+'.html';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast('HTML exporté');
+  toast(wm?'HTML exporté — ajoute ta clé API (Paramètres) pour retirer le filigrane':'HTML exporté');
 }
 
 /* ── GROQ (modèles gratuits) ── */
@@ -1683,17 +1699,42 @@ function modelFor(role) {
   const picked = role === 'fast' ? (PROVIDERS[provider].fast || models[provider]) : models[provider];
   return resolveModel(picked);
 }
+/* ─── Proxy gratuit (clé API côté serveur) ───
+   Renseigne PROXY.url avec l'adresse de ton Worker (voir server/README.md).
+   Sans clé perso + proxy configuré : les appels passent par le serveur,
+   qui applique un quota quotidien par utilisateur. Ta clé reste secrète. */
+const PROXY={url:''};
+function clientId(){
+  let cid=null;
+  try{cid=localStorage.getItem('platinium_cid');}catch(e){}
+  if(!cid){
+    cid='c-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
+    try{localStorage.setItem('platinium_cid',cid);}catch(e){}
+  }
+  return cid;
+}
+function proxyOn(){return !activeKey()&&!!PROXY.url;}
+function apiEndpoint(){
+  const headers={'Content-Type':'application/json'};
+  if(proxyOn()){
+    headers['X-Platinium-Client']=clientId();
+    return {url:PROXY.url,headers:headers};
+  }
+  headers['Authorization']='Bearer '+activeKey();
+  if(provider==='openrouter')headers['X-Title']='Platinium';
+  return {url:PROVIDERS[provider].url,headers:headers};
+}
 async function callModel(model, messages, temp, maxTokens) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeKey() };
-  if (provider === 'openrouter') headers['X-Title'] = 'Platinium';
+  const ep=apiEndpoint();
+  const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens };
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(PROVIDERS[provider].url, {
+  const r = await fetch(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
@@ -1721,14 +1762,14 @@ async function callModel(model, messages, temp, maxTokens) {
 async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeKey() };
-  if (provider === 'openrouter') headers['X-Title'] = 'Platinium';
+  const ep=apiEndpoint();
+  const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens, stream: true };
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(PROVIDERS[provider].url, {
+  const r = await fetch(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
@@ -2460,7 +2501,8 @@ window.addEventListener('unhandledrejection',function(ev){ var r=ev.reason; send
 })();`;
 }
 function withPicker(html){
-  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>';
+  const wm=watermarkOn()?watermarkHtml():'';
+  const tag='<script>'+consoleScript()+pickerScript()+'<\/script>'+wm;
   if(/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i,m=>m+tag);
   return tag+html;
 }
