@@ -71,7 +71,8 @@
     font:inherit;transition:transform .1s,opacity .2s,background .2s;
   }
   .pill:active,.icon-btn:active{transform:scale(.96)}
-  .pill{height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600}
+  .pill{height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:7px;flex-shrink:0}
+  .pill svg{width:16px;height:16px}
   .pill.active{background:var(--btn-bg);color:var(--btn-fg)}
   .icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
   .icon-btn svg{width:18px;height:18px}
@@ -339,16 +340,18 @@
     height:100%;color:var(--muted);text-align:center;padding:40px 24px;gap:14px;
   }
   .empty-preview svg{opacity:.35;width:64px;height:64px}
-  .empty-preview p{font-size:17px;margin:0;max-width:22ch;line-height:1.5}
+  .empty-preview p{font-size:14px;margin:0;max-width:30ch;line-height:1.5}
+  #flappy-demo{pointer-events:none;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+  #flappy-cv{display:block}
 
   /* ── SHEET (Projets) ── */
   .overlay{
     position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;
-    transition:opacity .25s;z-index:10;
+    transition:opacity .25s;z-index:55;
   }
   .overlay.on{opacity:1;pointer-events:auto}
   .sheet{
-    position:fixed;top:0;bottom:0;left:0;right:auto;width:min(400px,92vw);margin:0;z-index:11;
+    position:fixed;top:0;bottom:0;left:0;right:auto;width:min(400px,92vw);margin:0;z-index:60;
     background:var(--sheet);border-radius:0 30px 30px 0;
     padding:22px 20px max(30px, env(safe-area-inset-bottom, 30px));
     height:100dvh;overflow-y:auto;transform:translateX(-105%);transition:transform .3s ease;
@@ -374,7 +377,7 @@
   .more-btn:hover{background:var(--chip)}
   .more-btn svg{width:18px;height:18px}
   .pmenu{
-    position:fixed;z-index:30;min-width:190px;background:var(--sheet);
+    position:fixed;z-index:65;min-width:190px;background:var(--sheet);
     border-radius:16px;padding:6px;
   }
   .pmenu button{
@@ -403,7 +406,7 @@
   /* ── BUREAU : chat à gauche, aperçu à droite, tout est visible en même temps ── */
   @media (min-width:900px){
     :root{--chatw:clamp(380px,38vw,560px)}
-    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
+    .topnav{max-width:none;margin:12px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
     body.preview-open .topnav{transform:none}
     #tab-preview{display:none}
     .grp-left{flex:none;width:var(--chatw);height:52px}
@@ -412,14 +415,14 @@
 
     #chat-view{
       display:flex !important;flex:none;
-      position:fixed;top:84px;bottom:0;left:12px;width:var(--chatw);
+      position:fixed;top:76px;bottom:0;left:12px;width:var(--chatw);
     }
     .chat-dock{left:12px;right:auto;width:var(--chatw)}
     body.preview-open .chat-dock{opacity:1;visibility:visible;pointer-events:auto}
 
     #pOverlay{display:none !important}
     #preview-view,#preview-view.on{
-      inset:auto;top:6px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
+      inset:auto;top:12px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
       width:auto;height:auto;z-index:2;
       transform:none;visibility:visible;pointer-events:auto;transition:none;
       border-radius:28px 28px 0 0;
@@ -427,7 +430,6 @@
     .sheet-grab{display:none}
     .topnav{pointer-events:none}
     .topnav .grp-left,.topnav .nav-actions{pointer-events:auto}
-    .toast{left:calc(12px + var(--chatw) / 2)}
   }
 
 
@@ -626,11 +628,8 @@
     </div>
     <!-- Empty state -->
     <div class="empty-preview" id="empty-preview">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
-        <rect x="8" y="12" width="48" height="40" rx="6"/>
-        <path d="M22 32l8 8 12-14"/>
-      </svg>
-      <p>Aucun projet encore. Décris ton app dans le chat pour la voir ici.</p>
+      <div id="flappy-demo"><canvas id="flappy-cv" width="260" height="340"></canvas></div>
+      <p>Exemple en direct · décris ton app dans le chat pour la voir ici.</p>
     </div>
     <!-- Frame -->
     <iframe id="preview-frame" title="Aperçu" style="display:none"></iframe>
@@ -647,8 +646,9 @@
   <div class="sheet-head">
     <h2>Projets</h2>
     <div class="row-btns">
-    <button class="icon-btn" onclick="newProject()" aria-label="Nouveau projet" title="Nouveau projet">
+    <button class="pill" onclick="newProject()" aria-label="Nouveau projet" title="Nouveau projet">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+      Nouveau projet
     </button>
     <button class="icon-btn" id="closeProjects" aria-label="Fermer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
@@ -3096,6 +3096,55 @@ document.addEventListener('click',closeMenu);
 
 handleImportHash();
 renderList();
+
+/* ─── DÉMO FLAPPY (joue toute seule, sans interaction) ─── */
+(function(){
+  const cv=$('flappy-cv');if(!cv)return;
+  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
+  const W=cv.width,H=cv.height,GAP=130,PW=50,BX=64;
+  let bird={y:H/2,v:0},pipes=[],t=0;
+  function spawn(x){return {x:x,y:50+Math.random()*(H-GAP-130),passed:false};}
+  function reset(){bird={y:H/2,v:0};pipes=[];for(let i=0;i<4;i++)pipes.push(spawn(W+i*170));}
+  function step(){
+    t++;
+    if(cv.offsetParent!==null){
+      const nxt=pipes.filter(p=>p.x+PW>BX-11)[0];
+      const target=nxt?nxt.y+GAP/2+18:H/2;
+      if(bird.y>target&&bird.v>=0)bird.v=-6.4;
+      bird.v+=0.36;bird.y+=bird.v;
+      if(bird.y<10){bird.y=10;bird.v=0;}
+      if(bird.y>H-14){bird.y=H-14;bird.v=-4;}
+      pipes.forEach(p=>p.x-=1.8);
+      if(pipes[0].x<-PW-8)pipes.shift();
+      const last=pipes[pipes.length-1];
+      if(last.x<W-170)pipes.push(spawn(W));
+      for(const p of pipes){
+        if(BX+11>p.x&&BX-11<p.x+PW&&(bird.y-10<p.y||bird.y+10>p.y+GAP)){reset();break;}
+      }
+    }
+    draw();
+    requestAnimationFrame(step);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pipes.forEach(p=>{
+      ctx.fillStyle='#2ea043';
+      ctx.fillRect(p.x,0,PW,p.y);
+      ctx.fillRect(p.x,p.y+GAP,PW,H-p.y-GAP);
+      ctx.fillStyle='#3fb950';
+      ctx.fillRect(p.x-3,p.y-14,PW+6,14);
+      ctx.fillRect(p.x-3,p.y+GAP,PW+6,14);
+    });
+    ctx.fillStyle='#f6c445';
+    ctx.beginPath();ctx.arc(BX,bird.y,11,0,7);ctx.fill();
+    ctx.fillStyle='#e2a93b';
+    ctx.beginPath();ctx.ellipse(BX-4,bird.y+3,6,4,Math.sin(t*0.35)*0.6,0,7);ctx.fill();
+    ctx.fillStyle='#e8590c';ctx.fillRect(BX+9,bird.y-1,7,4);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(BX+4,bird.y-3,3.6,0,7);ctx.fill();
+    ctx.fillStyle='#222';ctx.beginPath();ctx.arc(BX+5,bird.y-3,1.8,0,7);ctx.fill();
+  }
+  reset();step();
+})();
 </script>
 
 </body>
