@@ -162,6 +162,34 @@
         html[data-theme="dark"] .ico8 {
             filter: invert(1);
         }
+
+        .btn-round-icon {
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            border-radius: 9999px;
+            background-color: var(--btn-secondary-bg);
+            color: var(--btn-secondary-fg);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-round-icon:hover {
+            background-color: var(--btn-secondary-hover);
+        }
+
+        .btn-round-icon:active {
+            transform: scale(0.95);
+        }
+
+        .btn-round-icon .ico8 {
+            width: 20px;
+            height: 20px;
+        }
     </style>
 </head>
 <body class="flex flex-col justify-between antialiased">
@@ -231,13 +259,11 @@
                     <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html" target="_blank" rel="noopener noreferrer" id="appweb-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center justify-center">
                         AppWeb
                     </a>
-                    <button type="button" id="primary-cta-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                    <button type="button" id="primary-cta-btn" class="btn-round-icon" aria-label="Contacter le créateur" title="Contacter le créateur">
                         <img class="ico8" src="https://img.icons8.com/?size=100&id=ATc0iViHX2IC&format=png&color=000000" alt="">
-                        <span>Contacter le créateur</span>
                     </button>
-                    <a href="https://github.com/sponsors/samuelinbiz-eng" target="_blank" rel="noopener noreferrer" id="soutenir-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                    <a href="https://github.com/sponsors/samuelinbiz-eng" target="_blank" rel="noopener noreferrer" id="soutenir-btn" class="btn-round-icon" aria-label="Soutenir" title="Soutenir">
                         <img class="ico8" src="https://img.icons8.com/?size=100&id=fS2gQg2rrN9C&format=png&color=000000" alt="">
-                        <span>Soutenir</span>
                     </a>
                 </div>
             </div>
