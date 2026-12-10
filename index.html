@@ -151,6 +151,17 @@
         html[data-theme="dark"] .count-badge {
             filter: invert(1);
         }
+
+        .ico8 {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        html[data-theme="dark"] .ico8 {
+            filter: invert(1);
+        }
     </style>
 </head>
 <body class="flex flex-col justify-between antialiased">
@@ -210,22 +221,24 @@
                 </p>
 
                 <div class="pt-1 flex flex-wrap items-center gap-3">
-                    <a href="https://github.com/samuelinbiz-eng/Platinum/releases/latest/download/platinum.exe" id="dl-win-btn" class="btn-capsule-primary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
-                        <span>Download Windows</span>
-                        <span id="dl-win-count" style="opacity:.55;">–</span>
-                        <img id="dl-win-badge" class="count-badge" style="display:none;height:15px;" alt="">
-                    </a>
                     <a href="https://github.com/samuelinbiz-eng/Platinum/releases/latest/download/platinium.apk" id="dl-apk-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                        <img class="ico8" src="https://img.icons8.com/?size=100&id=P2AnGyiJxMpp&format=png&color=000000" alt="Android">
                         <span>Download Android</span>
+                        <img class="ico8" src="https://img.icons8.com/?size=100&id=3203&format=png&color=000000" alt="">
                         <span id="dl-apk-count" style="opacity:.55;">–</span>
                         <img id="dl-apk-badge" class="count-badge" style="display:none;height:15px;" alt="">
                     </a>
                     <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html" target="_blank" rel="noopener noreferrer" id="appweb-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center justify-center">
                         AppWeb
                     </a>
-                    <button type="button" id="primary-cta-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer">
-                        Contacter le créateur
+                    <button type="button" id="primary-cta-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                        <img class="ico8" src="https://img.icons8.com/?size=100&id=ATc0iViHX2IC&format=png&color=000000" alt="">
+                        <span>Contacter le créateur</span>
                     </button>
+                    <a href="https://github.com/sponsors/samuelinbiz-eng" target="_blank" rel="noopener noreferrer" id="soutenir-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
+                        <img class="ico8" src="https://img.icons8.com/?size=100&id=fS2gQg2rrN9C&format=png&color=000000" alt="">
+                        <span>Soutenir</span>
+                    </a>
                 </div>
             </div>
 
@@ -407,7 +420,6 @@
             const contactModalCard = document.getElementById('contact-modal-card');
             const openContactBtn = document.getElementById('open-contact-btn');
             const primaryCtaBtn = document.getElementById('primary-cta-btn');
-            const dlWinBtn = document.getElementById('dl-win-btn');
             const dlApkBtn = document.getElementById('dl-apk-btn');
             const closeContactBtn = document.getElementById('close-contact-btn');
             const copyEmailBtn = document.getElementById('copy-email-btn');
@@ -445,9 +457,8 @@
 
             const COUNTER_NS = 'samuelinbiz-platinum';
             const visitsCount = document.getElementById('visits-count');
-            const dlWinCount = document.getElementById('dl-win-count');
             const dlApkCount = document.getElementById('dl-apk-count');
-            const counterState = { visits: null, win: null, apk: null };
+            const counterState = { visits: null, apk: null };
             const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('fr-FR'));
 
             async function abacus(op, key) {
@@ -475,7 +486,6 @@
 
             function renderCounters() {
                 if (visitsCount) visitsCount.textContent = fmt(counterState.visits);
-                if (dlWinCount) dlWinCount.textContent = fmt(counterState.win);
                 if (dlApkCount) dlApkCount.textContent = fmt(counterState.apk);
             }
 
@@ -540,10 +550,8 @@
 
             renderCounters();
             refreshVisits();
-            refreshDl('dl-windows', 'dl-win-badge', 'dl-win-count', 'win', false);
             refreshDl('dl-apk', 'dl-apk-badge', 'dl-apk-count', 'apk', false);
 
-            wireDownload('dl-win-btn', 'dl-windows', 'dl-win-badge', 'dl-win-count', 'win');
             wireDownload('dl-apk-btn', 'dl-apk', 'dl-apk-badge', 'dl-apk-count', 'apk');
 
             function openContactModal() {
