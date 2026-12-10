@@ -304,6 +304,8 @@
     flex:1;width:100%;height:100%;min-height:0;border:0;
     background:#fff;border-radius:20px 20px 0 0;
   }
+  #preview-frame.dev-mobile{flex:0 0 auto;width:390px;max-width:100%;margin:0 auto;box-shadow:0 0 0 1px var(--line)}
+  #preview-frame.dev-tablet{flex:0 0 auto;width:820px;max-width:100%;margin:0 auto;box-shadow:0 0 0 1px var(--line)}
   #code-view{
     display:none;width:100%;height:100%;
     overflow-y:auto;padding:16px 20px 28px;
@@ -548,6 +550,12 @@
       <button class="tool-btn" id="btn-explain" onmousedown="event.preventDefault()" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
       </button>
+      <button class="tool-btn" id="btn-share" onclick="shareApp()" aria-label="Partager par lien" title="Partager par lien">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+      </button>
+      <button class="tool-btn" id="btn-qr" onclick="showQr()" aria-label="QR code" title="Ouvrir sur mobile (QR code)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M14 21h.01M21 14h.01M21 21h.01M17.5 17.5h.01M21 17.5h.01M17.5 21h.01"/></svg>
+      </button>
       <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
         <span id="console-badge" style="display:none"></span>
@@ -555,6 +563,17 @@
       <button class="tool-btn" id="btn-select" onclick="toggleSelect()" aria-label="Sélectionner une partie" title="Sélectionner une partie de l'aperçu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>
       </button>
+      <div class="seg" id="device-seg">
+        <button id="dev-mobile" onclick="setDevice('mobile')" aria-label="Mobile" title="Aperçu mobile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </button>
+        <button id="dev-tablet" onclick="setDevice('tablet')" aria-label="Tablette" title="Aperçu tablette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </button>
+        <button id="dev-desktop" class="active" onclick="setDevice('desktop')" aria-label="Ordinateur" title="Aperçu ordinateur">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+      </div>
       <button class="tool-btn" id="btn-full" onclick="toggleFull()" aria-label="Plein écran" title="Plein écran">
         <svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         <svg class="ico-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -2421,6 +2440,113 @@ function pickImport(){
   inp.click();
 }
 
+/* ─── Partage par lien + QR + aperçu responsive ─── */
+function toB64(str){
+  const bytes=new TextEncoder().encode(String(str));
+  let bin='';
+  bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function fromB64(b64){
+  let t=String(b64||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4)t+='=';
+  const bin=atob(t);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function buildShareUrl(){
+  if(!currentRef||!currentRef.code){toast('Crée d\'abord une app');return null;}
+  const b64=toB64(JSON.stringify({t:currentRef.title||'App',c:currentRef.code}));
+  if(b64.length>60000){toast('App trop volumineuse pour un lien');return null;}
+  return 'viewer.html#app='+b64;
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  ta.remove();
+}
+function shareApp(){
+  const url=buildShareUrl();
+  if(!url) return;
+  const done=()=>toast('Lien copié — partage-le où tu veux !');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done).catch(()=>{fallbackCopy(url);done();});
+  }else{fallbackCopy(url);done();}
+}
+function loadQrLib(cb){
+  if(window.qrcode) return cb();
+  const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  sc.onload=cb;
+  sc.onerror=()=>toast('QR indisponible (hors ligne)');
+  document.head.appendChild(sc);
+}
+function showQr(){
+  const url=buildShareUrl();
+  if(!url) return;
+  const ex=document.getElementById('qr-panel');
+  if(ex){ex.remove();return;}
+  const m=document.createElement('div');m.id='qr-panel';m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Scanner sur mobile';
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  const info=document.createElement('p');info.className='console-empty';
+  list.appendChild(info);
+  const row=document.createElement('div');row.style.textAlign='center';row.style.padding='6px 14px 14px';
+  if(url.length>1800){
+    info.textContent='Cette app est trop grande pour un QR code. Utilise le bouton Partager pour copier le lien.';
+  }else{
+    info.textContent='Scanne ce code pour ouvrir l\'app sur ton téléphone.';
+    loadQrLib(()=>{
+      if(!window.qrcode) return;
+      try{
+        const qr=window.qrcode(0,'M');
+        qr.addData(url);
+        qr.make();
+        row.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true});
+      }catch(e){ info.textContent='QR impossible pour ce lien — utilise le bouton Partager.'; }
+    });
+  }
+  const copy=document.createElement('button');
+  copy.className='fix-btn';
+  copy.textContent='Copier le lien';
+  copy.onclick=()=>{fallbackCopy(url);toast('Lien copié');};
+  copy.style.margin='0 0 12px';
+  row.appendChild(copy);
+  list.appendChild(row);
+  m.appendChild(list);
+  document.body.appendChild(m);
+}
+function setDevice(mode){
+  const f=$('preview-frame');
+  if(!f) return;
+  f.classList.remove('dev-mobile','dev-tablet');
+  if(mode==='mobile') f.classList.add('dev-mobile');
+  else if(mode==='tablet') f.classList.add('dev-tablet');
+  ['dev-mobile','dev-tablet','dev-desktop'].forEach(id=>{
+    const b=$(id);
+    if(b) b.classList.toggle('active',id==='dev-'+mode);
+  });
+  if(mode!=='desktop') switchPreview('frame');
+}
+function handleImportHash(){
+  const h=location.hash||'';
+  if(h.indexOf('#import=')!==0) return false;
+  try{
+    const d=JSON.parse(fromB64(h.slice(8)));
+    if(d&&typeof d.c==='string'&&d.c) createImported(d.c,(d.t||'app partagée')+'.html');
+    else toast('Lien de partage invalide');
+  }catch(e){ toast('Lien de partage invalide'); }
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  return true;
+}
+
 function importHtmlFile(file){
   if(!file) return;
   if(!/\.(html?|xhtml)$/i.test(file.name)&&file.type!=='text/html'){toast('Choisis un fichier .html');return;}
@@ -2785,6 +2911,7 @@ function toggleMenu(e){e.stopPropagation();$('menu').classList.toggle('on');}
 function closeMenu(){$('menu').classList.remove('on');}
 document.addEventListener('click',closeMenu);
 
+handleImportHash();
 renderList();
 </script>
 

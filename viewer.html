@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Platinium — App partagée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d10;
+    --panel:#14171c;
+    --line:rgba(255,255,255,.08);
+    --text:#f2f4f7;
+    --muted:#9aa3ad;
+    --accent:#e8ecf1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Quicksand',system-ui,sans-serif;
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:10px 16px;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:700;
+    font-size:15px;
+    text-decoration:none;
+    color:var(--text);
+    white-space:nowrap;
+  }
+  .brand svg{width:20px;height:20px}
+  #v-title{
+    flex:1;
+    min-width:0;
+    font-weight:600;
+    font-size:15px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    color:var(--accent);
+  }
+  #v-open{
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:9px 16px;
+    border-radius:22px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:#0b0d10;
+    font-family:inherit;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    text-decoration:none;
+    white-space:nowrap;
+    transition:transform .15s ease,opacity .15s ease;
+  }
+  #v-open:hover{transform:translateY(-1px);opacity:.92}
+  #v-open svg{width:15px;height:15px}
+  main{flex:1;min-height:0;position:relative}
+  #v-frame{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border:0;
+    background:#fff;
+    display:none;
+  }
+  #v-error{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    text-align:center;
+    padding:24px;
+  }
+  #v-error h1{font-size:20px;font-weight:700}
+  #v-error p{color:var(--muted);font-size:15px;max-width:420px;line-height:1.6}
+  #v-error a{
+    display:inline-flex;
+    padding:10px 20px;
+    border-radius:22px;
+    background:#fff;
+    color:#0b0d10;
+    font-weight:700;
+    font-size:14px;
+    text-decoration:none;
+  }
+  @media (max-width:560px){
+    .brand span{display:none}
+    #v-open span{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://samuelinbiz-eng.github.io/Platinum/" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5.2L20 8l-4 4 1 5.8L12 15l-5 2.8L8 12 4 8l5.6-.8z"/></svg>
+    <span>Créé avec Platinium</span>
+  </a>
+  <div id="v-title"></div>
+  <a id="v-open" href="https://samuelinbiz-eng.github.io/Platinum/platinium.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+    <span>Ouvrir dans Platinium</span>
+  </a>
+</header>
+<main>
+  <iframe id="v-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="App partagée"></iframe>
+  <div id="v-error">
+    <h1>Aucune app dans ce lien</h1>
+    <p>Ce lien de partage est incomplet ou invalide. Demande un nouveau lien à la personne qui a partagé l'app, ou ouvre Platinium pour créer la tienne.</p>
+    <a href="https://samuelinbiz-eng.github.io/Platinum/platinium.html">Ouvrir Platinium</a>
+  </div>
+</main>
+<script>
+function vFromB64(b64){
+  var t=String(b64||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4)t+='=';
+  var bin=atob(t);
+  var bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+(function(){
+  var h=location.hash||'';
+  var frame=document.getElementById('v-frame');
+  var err=document.getElementById('v-error');
+  if(h.indexOf('#app=')!==0){err.style.display='flex';return;}
+  var data=null;
+  try{data=JSON.parse(vFromB64(h.slice(5)));}catch(e){}
+  if(!data||typeof data.c!=='string'||!data.c){err.style.display='flex';return;}
+  var title=document.getElementById('v-title');
+  title.textContent=data.t||'App partagée';
+  document.title=(data.t||'App partagée')+' — Platinium';
+  var open=document.getElementById('v-open');
+  var target='https://samuelinbiz-eng.github.io/Platinum/platinium.html#import='+encodeURIComponent(h.slice(5));
+  open.setAttribute('href',target);
+  frame.srcdoc=data.c;
+  frame.style.display='block';
+})();
+</script>
+</body>
+</html>
