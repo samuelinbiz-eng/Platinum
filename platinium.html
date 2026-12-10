@@ -42,12 +42,12 @@
     background:var(--chip);color:var(--fg);
     font-family:"Quicksand",system-ui,-apple-system,sans-serif;
     transition:background .25s,color .25s;
-    display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:78px;
+    display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:56px;
   }
 
   /* ── TOP NAV (toujours visible) ── */
   .topnav{
-    max-width:520px;margin:12px auto 0;width:calc(100% - 24px);flex-shrink:0;
+    max-width:520px;margin:6px auto 0;width:calc(100% - 24px);flex-shrink:0;
     display:flex;align-items:center;justify-content:space-between;
     gap:10px;padding:5px 10px;border-radius:999px;position:fixed;top:0;left:0;right:0;z-index:50;
     background:transparent;transition:transform .35s ease;
@@ -60,11 +60,11 @@
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .nav-actions > .icon-btn{background:var(--sheet)}
-  .grp-left{flex:1;min-width:0;height:52px;display:flex;align-items:center;background:var(--sheet);border-radius:999px;padding:2px;box-sizing:border-box}
-  .grp-left .icon-btn{background:none;width:46px;height:46px;flex-shrink:0}
-  .grp-left .proj-name{background:none;border-radius:0;height:48px;line-height:48px;padding:0 14px 0 2px}
+  .grp-left{flex:1;min-width:0;height:42px;display:flex;align-items:center;background:var(--sheet);border-radius:999px;padding:2px;box-sizing:border-box}
+  .grp-left .icon-btn{background:none;width:38px;height:38px;flex-shrink:0}
+  .grp-left .proj-name{background:none;border-radius:0;height:38px;line-height:38px;padding:0 12px 0 2px;font-size:15px}
   .grp{display:flex;align-items:center;gap:0;background:var(--sheet);border-radius:999px;padding:2px}
-  .grp .icon-btn{background:none;width:38px;height:38px}
+  .grp .icon-btn{background:none;width:36px;height:36px}
   #tab-preview.active{background:var(--btn-bg);color:var(--btn-fg)}
   .pill,.icon-btn{
     background:var(--chip);color:var(--fg);border:0;cursor:pointer;
@@ -73,8 +73,8 @@
   .pill:active,.icon-btn:active{transform:scale(.96)}
   .pill{height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600}
   .pill.active{background:var(--btn-bg);color:var(--btn-fg)}
-  .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
-  .icon-btn svg{width:20px;height:20px}
+  .icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px}
 
   /* ── VIEWS ── */
   .view{display:none;flex:1;min-height:0;position:relative}
@@ -153,6 +153,10 @@
   .console-line.err{color:#ff7b72}
   .console-line.warn{color:#f0b72f}
   .console-empty{margin:8px 14px;color:var(--hint);font-size:13px;line-height:1.5}
+  .auth-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:4px 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .auth-btn:hover{background:rgba(127,127,127,.12)}
+  .auth-btn svg{flex-shrink:0}
+  .auth-btn span{flex:1;text-align:left}
   .finale-actions{margin:-10px 0 18px}
   .fix-btn{border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .15s}
   .fix-btn:hover{background:rgba(127,127,127,.14)}
@@ -237,16 +241,23 @@
   .sheet-grab span{width:44px;height:5px;border-radius:999px;background:var(--hint)}
   /* Barre de l'aperçu : une rangée posée AU-DESSUS de la zone d'aperçu */
   .preview-bar{
-    flex-shrink:0;position:relative;z-index:6;height:52px;
-    display:flex;align-items:center;gap:10px;
-    padding:0 12px;box-sizing:border-box;
+    flex-shrink:0;position:relative;z-index:6;min-height:52px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:0 10px;box-sizing:border-box;
   }
   .preview-title{
     flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:-.01em;
     color:var(--muted);padding-left:4px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .preview-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .preview-tools{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  #btn-tools svg{transition:transform .2s ease}
+  .preview-bar.open #btn-tools svg{transform:rotate(180deg)}
+  .tools-extra{
+    display:none;flex-basis:100%;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:0 0 10px;
+  }
+  .preview-bar.open .tools-extra{display:flex}
   /* Aperçu + Code réunis dans une seule capsule */
   .seg{
     display:flex;align-items:center;gap:2px;
@@ -254,19 +265,19 @@
   }
   .seg button{
     background:none;border:0;cursor:pointer;color:var(--muted);
-    width:40px;height:30px;border-radius:999px;display:grid;place-items:center;
+    width:34px;height:28px;border-radius:999px;display:grid;place-items:center;
     transition:background .2s,color .2s;
   }
-  .seg button svg{width:17px;height:17px}
+  .seg button svg{width:15px;height:15px}
   .seg button:hover{color:var(--fg)}
   .seg button.active{background:var(--btn-bg);color:var(--btn-fg)}
   .tool-btn{
-    flex-shrink:0;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;
+    flex-shrink:0;width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;
     background:var(--chip);color:var(--fg);display:grid;place-items:center;
     transition:transform .1s,background .2s;
   }
   .tool-btn:active{transform:scale(.94)}
-  .tool-btn svg{width:18px;height:18px}
+  .tool-btn svg{width:16px;height:16px}
   .more{position:relative;display:flex}
   .menu{
     display:none;position:absolute;top:calc(100% + 10px);right:0;z-index:6;
@@ -274,10 +285,15 @@
     border-radius:16px;padding:6px;
   }
   .menu.on{display:block}
+  .menu .menu-sep{height:1px;background:var(--line);margin:6px 4px}
+  .menu .menu-user{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px;color:var(--hint);overflow:hidden}
+  .menu .menu-user img{width:22px;height:22px;border-radius:50%;flex-shrink:0}
+  .menu .menu-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .menu button{
-    display:block;width:100%;text-align:left;background:none;border:0;cursor:pointer;
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;cursor:pointer;
     color:var(--fg);font:inherit;font-size:15px;padding:11px 12px;border-radius:10px;
   }
+  .menu button svg{width:17px;height:17px;flex-shrink:0;color:var(--muted)}
   .menu button:hover{background:var(--chip)}
   .save-row{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:var(--muted);cursor:pointer}
   .save-row input{accent-color:var(--fg)}
@@ -304,6 +320,8 @@
     flex:1;width:100%;height:100%;min-height:0;border:0;
     background:#fff;border-radius:20px 20px 0 0;
   }
+  #preview-frame.dev-mobile{flex:0 0 auto;width:390px;max-width:100%;margin:0 auto;box-shadow:0 0 0 1px var(--line)}
+  #preview-frame.dev-tablet{flex:0 0 auto;width:820px;max-width:100%;margin:0 auto;box-shadow:0 0 0 1px var(--line)}
   #code-view{
     display:none;width:100%;height:100%;
     overflow-y:auto;padding:16px 20px 28px;
@@ -330,11 +348,13 @@
   }
   .overlay.on{opacity:1;pointer-events:auto}
   .sheet{
-    position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:11;
-    background:var(--sheet);border-radius:30px 30px 0 0;padding:22px 20px 30px;
-    max-height:76vh;overflow:auto;transform:translateY(105%);transition:transform .3s ease;
+    position:fixed;top:0;bottom:0;left:0;right:auto;width:min(400px,92vw);margin:0;z-index:11;
+    background:var(--sheet);border-radius:0 30px 30px 0;
+    padding:22px 20px max(30px, env(safe-area-inset-bottom, 30px));
+    height:100dvh;overflow-y:auto;transform:translateX(-105%);transition:transform .3s ease;
+    box-shadow:0 0 40px rgba(0,0,0,.25);
   }
-  .sheet.on{transform:translateY(0)}
+  .sheet.on{transform:translateX(0)}
   .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
   .row-btns{display:flex;gap:8px}
   .sheet-head h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.03em}
@@ -383,7 +403,7 @@
   /* ── BUREAU : chat à gauche, aperçu à droite, tout est visible en même temps ── */
   @media (min-width:900px){
     :root{--chatw:clamp(380px,38vw,560px)}
-    .topnav{max-width:none;margin:12px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
+    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:42px}
     body.preview-open .topnav{transform:none}
     #tab-preview{display:none}
     .grp-left{flex:none;width:var(--chatw);height:52px}
@@ -450,11 +470,11 @@
   .brand b{display:none}
   .grp-left .proj-name{}
   .nav-tools{display:flex;align-items:center;gap:2px;flex-shrink:0;margin-left:auto}
-  .nav-tools .icon-btn{width:38px;height:38px;background:transparent}
+  .nav-tools .icon-btn{width:36px;height:36px;background:transparent}
   .nav-tools .icon-btn:hover{background:var(--chip)}
   @media(max-width:480px){
     .topnav{gap:6px;padding:4px 6px}
-    .grp-left .icon-btn{width:40px;height:40px}
+    .grp-left .icon-btn{width:36px;height:36px}
     .grp-left .proj-name{font-size:15px;padding-right:6px}
     .nav-tools .icon-btn{width:34px;height:34px}
     .nav-actions{gap:4px}
@@ -534,7 +554,7 @@
     </div>
   </div>
   <!-- Barre posée au-dessus de la zone d'aperçu -->
-  <div class="preview-bar">
+  <div class="preview-bar" id="preview-bar">
     <span class="preview-title" id="preview-title">Aucun projet</span>
     <div class="preview-tools">
       <div class="seg">
@@ -545,16 +565,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
-      <button class="tool-btn" id="btn-explain" onmousedown="event.preventDefault()" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
-      </button>
-      <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
-        <span id="console-badge" style="display:none"></span>
-      </button>
-      <button class="tool-btn" id="btn-select" onclick="toggleSelect()" aria-label="Sélectionner une partie" title="Sélectionner une partie de l'aperçu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>
-      </button>
       <button class="tool-btn" id="btn-full" onclick="toggleFull()" aria-label="Plein écran" title="Plein écran">
         <svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         <svg class="ico-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -564,10 +574,47 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
         </button>
         <div class="menu" id="menu">
-          <button onclick="exportHtml();closeMenu()">Exporter en HTML</button>
-          <button onclick="pickImport();closeMenu()">Importer un fichier HTML</button>
-          <button onclick="newProject();closeMenu()">Nouveau projet</button>
+          <div id="auth-area">
+            <button id="auth-login" onclick="authClick();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Connexion</button>
+            <div class="menu-user" id="auth-user" style="display:none"></div>
+          </div>
+          <div class="menu-sep"></div>
+          <button onclick="exportHtml();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Exporter en HTML</button>
+          <button onclick="pickImport();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 21h16"/></svg>Importer un fichier HTML</button>
+          <button onclick="newProject();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau projet</button>
         </div>
+      </div>
+      <button class="tool-btn" id="btn-tools" onclick="toggleToolsBar(event)" aria-label="Plus d'outils" title="Afficher / masquer les outils">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="tools-extra" id="tools-extra">
+      <button class="tool-btn" id="btn-explain" onmousedown="event.preventDefault()" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
+      </button>
+      <button class="tool-btn" id="btn-share" onclick="shareApp()" aria-label="Partager par lien" title="Partager par lien">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+      </button>
+      <button class="tool-btn" id="btn-qr" onclick="showQr()" aria-label="QR code" title="Ouvrir sur mobile (QR code)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M14 21h.01M21 14h.01M21 21h.01M17.5 17.5h.01M21 17.5h.01M17.5 21h.01"/></svg>
+      </button>
+      <button class="tool-btn" id="btn-console" onclick="toggleConsole()" aria-label="Console" title="Console de l'application">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+        <span id="console-badge" style="display:none"></span>
+      </button>
+      <button class="tool-btn" id="btn-select" onclick="toggleSelect()" aria-label="Sélectionner une partie" title="Sélectionner une partie de l'aperçu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>
+      </button>
+      <div class="seg" id="device-seg">
+        <button id="dev-mobile" onclick="setDevice('mobile')" aria-label="Mobile" title="Aperçu mobile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </button>
+        <button id="dev-tablet" onclick="setDevice('tablet')" aria-label="Tablette" title="Aperçu tablette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </button>
+        <button id="dev-desktop" class="active" onclick="setDevice('desktop')" aria-label="Ordinateur" title="Aperçu ordinateur">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
       </div>
     </div>
   </div>
@@ -1103,6 +1150,117 @@ function injectWatermark(code){
   if(/<\/body>/i.test(out)) return out.replace(/<\/body>/i,wm+'</body>');
   return out+wm;
 }
+/* ─── Compte (Firebase Auth) ───
+   Remplis FIREBASE_CONFIG avec les valeurs de ta console Firebase
+   (Paramètres du projet > Vos applications > SDK). Tant que la config
+   est vide, la connexion affiche un message et rien ne casse. */
+const FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',appId:''};
+let currentUser=null;
+function firebaseReady(){
+  return FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.authDomain&&FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.appId;
+}
+function loadFirebase(cb){
+  if(window.firebase&&firebase.auth) return cb();
+  const a=document.createElement('script');
+  a.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+  a.onload=()=>{
+    const b=document.createElement('script');
+    b.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
+    b.onload=cb;
+    document.head.appendChild(b);
+  };
+  document.head.appendChild(a);
+}
+function initFirebase(){
+  if(!firebaseReady()||!window.firebase||!firebase.apps.length){
+    if(firebaseReady()) firebase.initializeApp(FIREBASE_CONFIG);
+    else return false;
+  }
+  firebase.auth().onAuthStateChanged(u=>{currentUser=u;updateAuthUI();});
+  return true;
+}
+function authClick(){
+  if(!firebaseReady()){toast('Connexion bient\u00f4t disponible');return;}
+  if(currentUser){firebaseLogout();return;}
+  loadFirebase(()=>{
+    if(!initFirebase()) return;
+    firebasePick();
+  });
+}
+function firebasePick(){
+  const m=document.createElement('div');
+  m.id='auth-panel';
+  m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Connexion \u00e0 Platinium';
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  const info=document.createElement('p');info.className='console-empty';
+  info.textContent='Choisis un fournisseur. Aucun e-mail requis.';
+  list.appendChild(info);
+  [
+    ['Google','google',googleSvg()],
+    ['Microsoft','microsoft',msSvg()],
+    ['Apple','apple',appleSvg()]
+  ].forEach(([label,id,svg])=>{
+    const b=document.createElement('button');
+    b.className='auth-btn';
+    b.innerHTML=svg+'<span>'+label+'</span>';
+    b.onclick=()=>{m.remove();firebaseLogin(id);};
+    list.appendChild(b);
+  });
+  m.appendChild(list);
+  document.body.appendChild(m);
+}
+function firebaseLogin(id){
+  if(!window.firebase||!firebase.apps.length){toast('Connexion indisponible');return;}
+  let provider;
+  if(id==='google') provider=new firebase.auth.GoogleAuthProvider();
+  else if(id==='microsoft'){
+    provider=new firebase.auth.OAuthProvider('microsoft.com');
+    provider.setCustomParameters({prompt:'select_account'});
+  }
+  else if(id==='apple') provider=new firebase.auth.OAuthProvider('apple.com');
+  else return;
+  toast('Connexion\u2026');
+  firebase.auth().signInWithPopup(provider).catch(e=>{
+    toast(e&&e.code==='auth/popup-closed-by-user'?'Connexion annul\u00e9e':'Connexion impossible : '+(e&&e.code||'erreur'));
+  });
+}
+function firebaseLogout(){
+  if(!window.firebase||!firebase.apps.length) return;
+  firebase.auth().signOut();
+}
+function updateAuthUI(){
+  const b=$('auth-login'),u=$('auth-user');
+  if(!b||!u) return;
+  if(currentUser){
+    b.style.display='none';
+    u.style.display='flex';
+    u.innerHTML='';
+    if(currentUser.photoURL){
+      const img=document.createElement('img');
+      img.src=currentUser.photoURL;
+      img.alt='';
+      u.appendChild(img);
+    }
+    const s=document.createElement('span');
+    s.textContent=currentUser.displayName||currentUser.email||'Connect\u00e9';
+    u.appendChild(s);
+    u.title='Cliquer pour se d\u00e9connecter';
+    u.onclick=()=>{firebaseLogout();};
+  }else{
+    b.style.display='';
+    u.style.display='none';
+    u.onclick=null;
+    u.innerHTML='';
+  }
+}
+function googleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.1h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.6z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5.1L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.9c.9-3 3.6-5 6.8-5z"/></svg>';}
+function msSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="1" y="1" width="10.5" height="10.5" fill="#F25022"/><rect x="12.5" y="1" width="10.5" height="10.5" fill="#7FBA00"/><rect x="1" y="12.5" width="10.5" height="10.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/></svg>';}
+function appleSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.7zM14.4 5.7c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.8-1.4z"/></svg>';}
 function exportHtml(){
   if(!currentCode){toast('Aucun projet à exporter');return;}
   const wm=watermarkOn();
@@ -2464,6 +2622,113 @@ function pickImport(){
   inp.click();
 }
 
+/* ─── Partage par lien + QR + aperçu responsive ─── */
+function toB64(str){
+  const bytes=new TextEncoder().encode(String(str));
+  let bin='';
+  bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function fromB64(b64){
+  let t=String(b64||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4)t+='=';
+  const bin=atob(t);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function buildShareUrl(){
+  if(!currentRef||!currentRef.code){toast('Crée d\'abord une app');return null;}
+  const b64=toB64(JSON.stringify({t:currentRef.title||'App',c:currentRef.code}));
+  if(b64.length>60000){toast('App trop volumineuse pour un lien');return null;}
+  return 'viewer.html#app='+b64;
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  ta.remove();
+}
+function shareApp(){
+  const url=buildShareUrl();
+  if(!url) return;
+  const done=()=>toast('Lien copié — partage-le où tu veux !');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done).catch(()=>{fallbackCopy(url);done();});
+  }else{fallbackCopy(url);done();}
+}
+function loadQrLib(cb){
+  if(window.qrcode) return cb();
+  const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  sc.onload=cb;
+  sc.onerror=()=>toast('QR indisponible (hors ligne)');
+  document.head.appendChild(sc);
+}
+function showQr(){
+  const url=buildShareUrl();
+  if(!url) return;
+  const ex=document.getElementById('qr-panel');
+  if(ex){ex.remove();return;}
+  const m=document.createElement('div');m.id='qr-panel';m.className='console-panel';
+  const head=document.createElement('div');head.className='console-head';
+  const t=document.createElement('b');t.textContent='Scanner sur mobile';
+  const cl=document.createElement('button');cl.textContent='Fermer';cl.onclick=()=>m.remove();
+  head.appendChild(t);head.appendChild(cl);
+  m.appendChild(head);
+  const list=document.createElement('div');list.className='console-list';
+  const info=document.createElement('p');info.className='console-empty';
+  list.appendChild(info);
+  const row=document.createElement('div');row.style.textAlign='center';row.style.padding='6px 14px 14px';
+  if(url.length>1800){
+    info.textContent='Cette app est trop grande pour un QR code. Utilise le bouton Partager pour copier le lien.';
+  }else{
+    info.textContent='Scanne ce code pour ouvrir l\'app sur ton téléphone.';
+    loadQrLib(()=>{
+      if(!window.qrcode) return;
+      try{
+        const qr=window.qrcode(0,'M');
+        qr.addData(url);
+        qr.make();
+        row.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true});
+      }catch(e){ info.textContent='QR impossible pour ce lien — utilise le bouton Partager.'; }
+    });
+  }
+  const copy=document.createElement('button');
+  copy.className='fix-btn';
+  copy.textContent='Copier le lien';
+  copy.onclick=()=>{fallbackCopy(url);toast('Lien copié');};
+  copy.style.margin='0 0 12px';
+  row.appendChild(copy);
+  list.appendChild(row);
+  m.appendChild(list);
+  document.body.appendChild(m);
+}
+function setDevice(mode){
+  const f=$('preview-frame');
+  if(!f) return;
+  f.classList.remove('dev-mobile','dev-tablet');
+  if(mode==='mobile') f.classList.add('dev-mobile');
+  else if(mode==='tablet') f.classList.add('dev-tablet');
+  ['dev-mobile','dev-tablet','dev-desktop'].forEach(id=>{
+    const b=$(id);
+    if(b) b.classList.toggle('active',id==='dev-'+mode);
+  });
+  if(mode!=='desktop') switchPreview('frame');
+}
+function handleImportHash(){
+  const h=location.hash||'';
+  if(h.indexOf('#import=')!==0) return false;
+  try{
+    const d=JSON.parse(fromB64(h.slice(8)));
+    if(d&&typeof d.c==='string'&&d.c) createImported(d.c,(d.t||'app partagée')+'.html');
+    else toast('Lien de partage invalide');
+  }catch(e){ toast('Lien de partage invalide'); }
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  return true;
+}
+
 function importHtmlFile(file){
   if(!file) return;
   if(!/\.(html?|xhtml)$/i.test(file.name)&&file.type!=='text/html'){toast('Choisis un fichier .html');return;}
@@ -2825,9 +3090,11 @@ document.addEventListener('click',closeProjMenu);
 
 /* ── MENU ⋮ ── */
 function toggleMenu(e){e.stopPropagation();$('menu').classList.toggle('on');}
+function toggleToolsBar(e){e.stopPropagation();$('preview-bar').classList.toggle('open');}
 function closeMenu(){$('menu').classList.remove('on');}
 document.addEventListener('click',closeMenu);
 
+handleImportHash();
 renderList();
 </script>
 
