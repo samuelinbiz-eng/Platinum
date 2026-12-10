@@ -403,7 +403,7 @@
   /* ── BUREAU : chat à gauche, aperçu à droite, tout est visible en même temps ── */
   @media (min-width:900px){
     :root{--chatw:clamp(380px,38vw,560px)}
-    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
+    .topnav{max-width:none;margin:12px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
     body.preview-open .topnav{transform:none}
     #tab-preview{display:none}
     .grp-left{flex:none;width:var(--chatw);height:52px}
@@ -412,14 +412,14 @@
 
     #chat-view{
       display:flex !important;flex:none;
-      position:fixed;top:84px;bottom:0;left:12px;width:var(--chatw);
+      position:fixed;top:90px;bottom:0;left:12px;width:var(--chatw);
     }
     .chat-dock{left:12px;right:auto;width:var(--chatw)}
     body.preview-open .chat-dock{opacity:1;visibility:visible;pointer-events:auto}
 
     #pOverlay{display:none !important}
     #preview-view,#preview-view.on{
-      inset:auto;top:6px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
+      inset:auto;top:12px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
       width:auto;height:auto;z-index:2;
       transform:none;visibility:visible;pointer-events:auto;transition:none;
       border-radius:28px 28px 0 0;
