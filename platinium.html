@@ -241,16 +241,23 @@
   .sheet-grab span{width:44px;height:5px;border-radius:999px;background:var(--hint)}
   /* Barre de l'aperçu : une rangée posée AU-DESSUS de la zone d'aperçu */
   .preview-bar{
-    flex-shrink:0;position:relative;z-index:6;height:52px;
-    display:flex;align-items:center;gap:10px;
-    padding:0 12px;box-sizing:border-box;
+    flex-shrink:0;position:relative;z-index:6;min-height:52px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:0 10px;box-sizing:border-box;
   }
   .preview-title{
     flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:-.01em;
     color:var(--muted);padding-left:4px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .preview-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .preview-tools{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  #btn-tools svg{transition:transform .2s ease}
+  .preview-bar.open #btn-tools svg{transform:rotate(180deg)}
+  .tools-extra{
+    display:none;flex-basis:100%;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:0 0 10px;
+  }
+  .preview-bar.open .tools-extra{display:flex}
   /* Aperçu + Code réunis dans une seule capsule */
   .seg{
     display:flex;align-items:center;gap:2px;
@@ -258,19 +265,19 @@
   }
   .seg button{
     background:none;border:0;cursor:pointer;color:var(--muted);
-    width:40px;height:30px;border-radius:999px;display:grid;place-items:center;
+    width:34px;height:28px;border-radius:999px;display:grid;place-items:center;
     transition:background .2s,color .2s;
   }
-  .seg button svg{width:17px;height:17px}
+  .seg button svg{width:15px;height:15px}
   .seg button:hover{color:var(--fg)}
   .seg button.active{background:var(--btn-bg);color:var(--btn-fg)}
   .tool-btn{
-    flex-shrink:0;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;
+    flex-shrink:0;width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;
     background:var(--chip);color:var(--fg);display:grid;place-items:center;
     transition:transform .1s,background .2s;
   }
   .tool-btn:active{transform:scale(.94)}
-  .tool-btn svg{width:18px;height:18px}
+  .tool-btn svg{width:16px;height:16px}
   .more{position:relative;display:flex}
   .menu{
     display:none;position:absolute;top:calc(100% + 10px);right:0;z-index:6;
@@ -283,9 +290,10 @@
   .menu .menu-user img{width:22px;height:22px;border-radius:50%;flex-shrink:0}
   .menu .menu-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .menu button{
-    display:block;width:100%;text-align:left;background:none;border:0;cursor:pointer;
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;cursor:pointer;
     color:var(--fg);font:inherit;font-size:15px;padding:11px 12px;border-radius:10px;
   }
+  .menu button svg{width:17px;height:17px;flex-shrink:0;color:var(--muted)}
   .menu button:hover{background:var(--chip)}
   .save-row{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:var(--muted);cursor:pointer}
   .save-row input{accent-color:var(--fg)}
@@ -544,7 +552,7 @@
     </div>
   </div>
   <!-- Barre posée au-dessus de la zone d'aperçu -->
-  <div class="preview-bar">
+  <div class="preview-bar" id="preview-bar">
     <span class="preview-title" id="preview-title">Aucun projet</span>
     <div class="preview-tools">
       <div class="seg">
@@ -555,6 +563,30 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
         </button>
       </div>
+      <button class="tool-btn" id="btn-full" onclick="toggleFull()" aria-label="Plein écran" title="Plein écran">
+        <svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <svg class="ico-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      </button>
+      <div class="more">
+        <button class="tool-btn" id="btn-more" onclick="toggleMenu(event)" aria-label="Outils" title="Outils">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+        </button>
+        <div class="menu" id="menu">
+          <div id="auth-area">
+            <button id="auth-login" onclick="authClick();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Connexion</button>
+            <div class="menu-user" id="auth-user" style="display:none"></div>
+          </div>
+          <div class="menu-sep"></div>
+          <button onclick="exportHtml();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Exporter en HTML</button>
+          <button onclick="pickImport();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 21h16"/></svg>Importer un fichier HTML</button>
+          <button onclick="newProject();closeMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau projet</button>
+        </div>
+      </div>
+      <button class="tool-btn" id="btn-tools" onclick="toggleToolsBar(event)" aria-label="Plus d'outils" title="Afficher / masquer les outils">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="tools-extra" id="tools-extra">
       <button class="tool-btn" id="btn-explain" onmousedown="event.preventDefault()" onclick="explainSelection()" aria-label="Expliquer la sélection" title="Expliquer le code sélectionné">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
       </button>
@@ -581,25 +613,6 @@
         <button id="dev-desktop" class="active" onclick="setDevice('desktop')" aria-label="Ordinateur" title="Aperçu ordinateur">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
-      </div>
-      <button class="tool-btn" id="btn-full" onclick="toggleFull()" aria-label="Plein écran" title="Plein écran">
-        <svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-        <svg class="ico-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-      </button>
-      <div class="more">
-        <button class="tool-btn" id="btn-more" onclick="toggleMenu(event)" aria-label="Outils" title="Outils">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
-        </button>
-        <div class="menu" id="menu">
-          <div id="auth-area">
-            <button id="auth-login" onclick="authClick();closeMenu()">Connexion</button>
-            <div class="menu-user" id="auth-user" style="display:none"></div>
-          </div>
-          <div class="menu-sep"></div>
-          <button onclick="exportHtml();closeMenu()">Exporter en HTML</button>
-          <button onclick="pickImport();closeMenu()">Importer un fichier HTML</button>
-          <button onclick="newProject();closeMenu()">Nouveau projet</button>
-        </div>
       </div>
     </div>
   </div>
@@ -3033,6 +3046,7 @@ document.addEventListener('click',closeProjMenu);
 
 /* ── MENU ⋮ ── */
 function toggleMenu(e){e.stopPropagation();$('menu').classList.toggle('on');}
+function toggleToolsBar(e){e.stopPropagation();$('preview-bar').classList.toggle('open');}
 function closeMenu(){$('menu').classList.remove('on');}
 document.addEventListener('click',closeMenu);
 
