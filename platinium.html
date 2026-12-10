@@ -1541,17 +1541,42 @@ function modelFor(role) {
   const picked = role === 'fast' ? (PROVIDERS[provider].fast || models[provider]) : models[provider];
   return resolveModel(picked);
 }
+/* ─── Proxy gratuit (clé API côté serveur) ───
+   Renseigne PROXY.url avec l'adresse de ton Worker (voir server/README.md).
+   Sans clé perso + proxy configuré : les appels passent par le serveur,
+   qui applique un quota quotidien par utilisateur. Ta clé reste secrète. */
+const PROXY={url:''};
+function clientId(){
+  let cid=null;
+  try{cid=localStorage.getItem('platinium_cid');}catch(e){}
+  if(!cid){
+    cid='c-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
+    try{localStorage.setItem('platinium_cid',cid);}catch(e){}
+  }
+  return cid;
+}
+function proxyOn(){return !activeKey()&&!!PROXY.url;}
+function apiEndpoint(){
+  const headers={'Content-Type':'application/json'};
+  if(proxyOn()){
+    headers['X-Platinium-Client']=clientId();
+    return {url:PROXY.url,headers:headers};
+  }
+  headers['Authorization']='Bearer '+activeKey();
+  if(provider==='openrouter')headers['X-Title']='Platinium';
+  return {url:PROVIDERS[provider].url,headers:headers};
+}
 async function callModel(model, messages, temp, maxTokens) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeKey() };
-  if (provider === 'openrouter') headers['X-Title'] = 'Platinium';
+  const ep=apiEndpoint();
+  const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens };
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(PROVIDERS[provider].url, {
+  const r = await fetch(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
@@ -1579,14 +1604,14 @@ async function callModel(model, messages, temp, maxTokens) {
 async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + activeKey() };
-  if (provider === 'openrouter') headers['X-Title'] = 'Platinium';
+  const ep=apiEndpoint();
+  const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens, stream: true };
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(PROVIDERS[provider].url, {
+  const r = await fetch(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
