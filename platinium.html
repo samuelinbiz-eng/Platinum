@@ -42,12 +42,12 @@
     background:var(--chip);color:var(--fg);
     font-family:"Quicksand",system-ui,-apple-system,sans-serif;
     transition:background .25s,color .25s;
-    display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:78px;
+    display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:56px;
   }
 
   /* ── TOP NAV (toujours visible) ── */
   .topnav{
-    max-width:520px;margin:12px auto 0;width:calc(100% - 24px);flex-shrink:0;
+    max-width:520px;margin:6px auto 0;width:calc(100% - 24px);flex-shrink:0;
     display:flex;align-items:center;justify-content:space-between;
     gap:10px;padding:5px 10px;border-radius:999px;position:fixed;top:0;left:0;right:0;z-index:50;
     background:transparent;transition:transform .35s ease;
@@ -60,11 +60,11 @@
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .nav-actions > .icon-btn{background:var(--sheet)}
-  .grp-left{flex:1;min-width:0;height:52px;display:flex;align-items:center;background:var(--sheet);border-radius:999px;padding:2px;box-sizing:border-box}
-  .grp-left .icon-btn{background:none;width:46px;height:46px;flex-shrink:0}
-  .grp-left .proj-name{background:none;border-radius:0;height:48px;line-height:48px;padding:0 14px 0 2px}
+  .grp-left{flex:1;min-width:0;height:42px;display:flex;align-items:center;background:var(--sheet);border-radius:999px;padding:2px;box-sizing:border-box}
+  .grp-left .icon-btn{background:none;width:38px;height:38px;flex-shrink:0}
+  .grp-left .proj-name{background:none;border-radius:0;height:38px;line-height:38px;padding:0 12px 0 2px;font-size:15px}
   .grp{display:flex;align-items:center;gap:0;background:var(--sheet);border-radius:999px;padding:2px}
-  .grp .icon-btn{background:none;width:38px;height:38px}
+  .grp .icon-btn{background:none;width:36px;height:36px}
   #tab-preview.active{background:var(--btn-bg);color:var(--btn-fg)}
   .pill,.icon-btn{
     background:var(--chip);color:var(--fg);border:0;cursor:pointer;
@@ -73,8 +73,8 @@
   .pill:active,.icon-btn:active{transform:scale(.96)}
   .pill{height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600}
   .pill.active{background:var(--btn-bg);color:var(--btn-fg)}
-  .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
-  .icon-btn svg{width:20px;height:20px}
+  .icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px}
 
   /* ── VIEWS ── */
   .view{display:none;flex:1;min-height:0;position:relative}
@@ -393,7 +393,7 @@
   /* ── BUREAU : chat à gauche, aperçu à droite, tout est visible en même temps ── */
   @media (min-width:900px){
     :root{--chatw:clamp(380px,38vw,560px)}
-    .topnav{max-width:none;margin:12px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
+    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:42px}
     body.preview-open .topnav{transform:none}
     #tab-preview{display:none}
     .grp-left{flex:none;width:var(--chatw);height:52px}
@@ -460,11 +460,11 @@
   .brand b{display:none}
   .grp-left .proj-name{}
   .nav-tools{display:flex;align-items:center;gap:2px;flex-shrink:0;margin-left:auto}
-  .nav-tools .icon-btn{width:38px;height:38px;background:transparent}
+  .nav-tools .icon-btn{width:36px;height:36px;background:transparent}
   .nav-tools .icon-btn:hover{background:var(--chip)}
   @media(max-width:480px){
     .topnav{gap:6px;padding:4px 6px}
-    .grp-left .icon-btn{width:40px;height:40px}
+    .grp-left .icon-btn{width:36px;height:36px}
     .grp-left .proj-name{font-size:15px;padding-right:6px}
     .nav-tools .icon-btn{width:34px;height:34px}
     .nav-actions{gap:4px}
