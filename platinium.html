@@ -246,8 +246,8 @@
     padding:0 10px;box-sizing:border-box;
   }
   .preview-title{
-    flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:-.01em;
-    color:var(--muted);padding-left:4px;
+    flex:1;min-width:0;font-size:15px;font-weight:700;letter-spacing:-.02em;
+    color:var(--fg);padding-left:12px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .preview-tools{display:flex;align-items:center;gap:6px;flex-shrink:0}
@@ -265,19 +265,19 @@
   }
   .seg button{
     background:none;border:0;cursor:pointer;color:var(--muted);
-    width:34px;height:28px;border-radius:999px;display:grid;place-items:center;
+    width:36px;height:30px;border-radius:999px;display:grid;place-items:center;
     transition:background .2s,color .2s;
   }
-  .seg button svg{width:15px;height:15px}
+  .seg button svg{width:16px;height:16px}
   .seg button:hover{color:var(--fg)}
   .seg button.active{background:var(--btn-bg);color:var(--btn-fg)}
   .tool-btn{
-    flex-shrink:0;width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;
+    flex-shrink:0;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;
     background:var(--chip);color:var(--fg);display:grid;place-items:center;
     transition:transform .1s,background .2s;
   }
   .tool-btn:active{transform:scale(.94)}
-  .tool-btn svg{width:16px;height:16px}
+  .tool-btn svg{width:18px;height:18px}
   .more{position:relative;display:flex}
   .menu{
     display:none;position:absolute;top:calc(100% + 10px);right:0;z-index:6;
@@ -403,7 +403,7 @@
   /* ── BUREAU : chat à gauche, aperçu à droite, tout est visible en même temps ── */
   @media (min-width:900px){
     :root{--chatw:clamp(380px,38vw,560px)}
-    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:42px}
+    .topnav{max-width:none;margin:6px 0 0;width:auto;left:12px;right:12px;padding:0;height:52px}
     body.preview-open .topnav{transform:none}
     #tab-preview{display:none}
     .grp-left{flex:none;width:var(--chatw);height:52px}
@@ -419,7 +419,7 @@
 
     #pOverlay{display:none !important}
     #preview-view,#preview-view.on{
-      inset:auto;top:12px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
+      inset:auto;top:6px;bottom:0;right:12px;left:calc(var(--chatw) + 24px);
       width:auto;height:auto;z-index:2;
       transform:none;visibility:visible;pointer-events:auto;transition:none;
       border-radius:28px 28px 0 0;
