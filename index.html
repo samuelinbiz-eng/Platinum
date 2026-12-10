@@ -235,10 +235,10 @@
                         <img class="ico8" src="https://img.icons8.com/?size=100&id=ATc0iViHX2IC&format=png&color=000000" alt="">
                         <span>Contacter le créateur</span>
                     </button>
-                    <a href="https://github.com/sponsors/samuelinbiz-eng" target="_blank" rel="noopener noreferrer" id="soutenir-btn" class="btn-capsule-secondary px-7 py-3.5 text-sm sm:text-base font-bold cursor-pointer inline-flex items-center gap-2.5">
-                        <img class="ico8" src="https://img.icons8.com/?size=100&id=fS2gQg2rrN9C&format=png&color=000000" alt="">
-                        <span>Soutenir</span>
-                    </a>
+                    <div id="paypal-soutenir" class="inline-flex items-center" title="Soutenir">
+                        <img class="ico8" src="https://img.icons8.com/?size=100&id=fS2gQg2rrN9C&format=png&color=000000" alt="" style="margin-right:10px">
+                        <div id="paypal-container-KKCK5C2C4JP3U"></div>
+                    </div>
                 </div>
             </div>
 
@@ -702,6 +702,17 @@
                 previewTiltZone.addEventListener('mouseleave', () => {
                     previewTiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg)';
                 });
+            }
+        });
+    </script>
+    <!-- BOUTON SOUTENIR (PayPal) -->
+    <script src="https://www.paypal.com/sdk/js?client-id=BAA3sKBxR9p55c5f_6KvyMnWI0iPgaoAewmeNgeWveDllFLSIm2lQZJNZfqCulZn87gAGHyj7JJNpL6yxY&components=hosted-buttons&disable-funding=venmo&currency=USD"></script>
+    <script>
+        window.addEventListener('load', function () {
+            if (window.paypal && paypal.HostedButtons) {
+                paypal.HostedButtons({
+                    hostedButtonId: "KKCK5C2C4JP3U",
+                }).render("#paypal-container-KKCK5C2C4JP3U");
             }
         });
     </script>
