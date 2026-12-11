@@ -61,3 +61,23 @@ quotidien par utilisateur** (40 générations/jour par défaut).
 Le client envoie un identifiant stable (`X-Platinium-Client`, généré une seule fois)
 qui sert de clé de quota. Le serveur impose son propre modèle et plafonne
 `max_tokens` — l'utilisateur ne peut pas contourner les limites.
+
+## Mode relais CORS (Mistral AI, Cloudflare Workers AI…)
+
+Certaines API **refusent les appels directs depuis un navigateur** (pas de header
+`Access-Control-Allow-Origin`) : c'est le cas de `api.mistral.ai`, et cela peut
+arriver avec `api.cloudflare.com`. Dans Platinium, ces appels échouent avec
+« Failed to fetch ».
+
+Platinium gère ça **automatiquement** : si un appel direct échoue et que
+`PROXY.url` est renseignée, il retente via le même Worker avec
+`?relay=<url de l'API>`. Le relais rejoue la requête **avec la clé de
+l'utilisateur** (header `Authorization` transmis tel quel) et **ne consomme pas
+le quota** — il ne sert qu'à contourner le blocage du navigateur.
+
+Domaines autorisés par le relais (liste dans `server/worker.js`) :
+`api.mistral.ai`, `api.cloudflare.com`, `api.groq.com`, `openrouter.ai`, `coarena.ai`.
+
+En résumé :
+- Tu as déployé le Worker et rempli `PROXY.url` → **Mistral et Cloudflare fonctionnent** avec ta clé perso, sans autre réglage.
+- Pas de Worker déployé → utilise Groq, OpenRouter ou CoArena (CORS ouverts).

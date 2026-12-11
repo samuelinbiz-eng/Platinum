@@ -27,12 +27,28 @@ export default {
   async fetch(req, env) {
     const cors = {
       'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Platinium-Client',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Platinium-Client',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Max-Age': '86400'
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée.' } }, 405, cors);
+
+    const u = new URL(req.url);
+    const relayTarget = u.searchParams.get('relay');
+    if (relayTarget) {
+      let host = '';
+      try { host = new URL(relayTarget).hostname; } catch (_) {}
+      const ALLOW = ['api.mistral.ai', 'api.cloudflare.com', 'api.groq.com', 'openrouter.ai', 'coarena.ai'];
+      if (!ALLOW.includes(host)) return json({ error: { message: 'Domaine non autorisé pour le relais.' } }, 403, cors);
+      const fwdHeaders = { 'Content-Type': 'application/json' };
+      const auth = req.headers.get('Authorization');
+      if (auth) fwdHeaders['Authorization'] = auth;
+      const r = await fetch(relayTarget, { method: 'POST', headers: fwdHeaders, body: await req.text() });
+      const out = new Response(r.body, r);
+      Object.keys(cors).forEach(k => out.headers.set(k, cors[k]));
+      return out;
+    }
 
     const cid = req.headers.get('X-Platinium-Client') || '';
     if (!cid) return json({ error: { message: 'Identifiant client manquant.' } }, 400, cors);

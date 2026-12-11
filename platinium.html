@@ -126,6 +126,8 @@
   .work-group b .cnt{margin-left:auto;font-size:13px;font-weight:600;color:var(--hint);flex-shrink:0}
   .work-detail{display:flex;align-items:center;gap:7px;margin:5px 0 0 25px;font-size:15px;color:var(--muted);min-width:0}
   .work-detail .w-ico{width:14px;height:14px;flex-shrink:0;color:var(--hint);opacity:.85}
+  .work-detail.work-progress .w-ico{animation:wspin 1.2s linear infinite}
+  @keyframes wspin{to{transform:rotate(360deg)}}
   .work-detail span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work-group.closed .work-detail{display:none}
   .diff-panel{align-self:stretch;margin:0 0 18px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#000}
@@ -674,9 +676,12 @@
       <option value="groq">Groq</option>
       <option value="openrouter">OpenRouter</option>
       <option value="coarena">CoArena (gratuit)</option>
+      <option value="mistral">Mistral AI</option>
+      <option value="cloudflare">Cloudflare Workers AI</option>
     </select>
     <label for="gKey">Clé API</label>
-    <input id="gKey" type="password" placeholder="gsk_…, sk-or-… ou clé CoArena" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
+    <input id="gKey" type="password" placeholder="gsk_…, sk-or-…, clé Mistral, CoArena ou jeton Cloudflare" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
+    <input id="gAcc" type="text" placeholder="Account ID Cloudflare (dash.cloudflare.com)" autocomplete="off" oninput="cfAccountId=this.value.trim();persistAiConfig()" style="display:none">
     <label for="gModel">Modèle</label>
     <select id="gModel" onchange="pickModel(this.value)"></select>
     <p id="modelLive" style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.4"></p>
@@ -722,7 +727,7 @@ function describeError(e){
   if(st===429) return 'Limite de requêtes atteinte : attends quelques secondes puis réessaie.';
   if(st===404||(st===400&&/model/i.test(m))) return 'Ce modèle n\'est pas disponible. Choisis-en un autre dans Paramètres.';
   if(st>=500) return 'Le fournisseur IA a un souci temporaire. Réessaie dans un instant.';
-  if(/fetch|network|failed|load failed/i.test(m)) return 'Connexion impossible : vérifie ta connexion internet.';
+  if(/fetch|network|failed|load failed/i.test(m)) return 'Connexion impossible : vérifie ta connexion internet. Si tu utilises Mistral ou Cloudflare, leur API bloque les appels directs du navigateur (CORS) : déployez le relais du dossier server/ puis renseigne son URL dans PROXY.url, ou choisis Groq, OpenRouter ou CoArena.';
   if(/réponse vide|invalide/i.test(m)) return 'La réponse du modèle était vide ou invalide. Réessaie ; si ça persiste, change de modèle.';
   return '';
 }
@@ -1303,6 +1308,34 @@ const PROVIDERS={
       ['baidu/ernie-5.5-flash-preview:free','ERNIE 5.5 Flash (preview)']
     ]
   },
+  mistral:{
+    url:'https://api.mistral.ai/v1/chat/completions',
+    fast:'mistral-small-latest',
+    fallback:'mistral-small-latest',
+    models:[
+      ['mistral-large-latest','Mistral Large (recommandé)'],
+      ['mistral-medium-latest','Mistral Medium'],
+      ['mistral-small-latest','Mistral Small (rapide)'],
+      ['magistral-small-latest','Magistral Small (raisonnement)'],
+      ['magistral-medium-latest','Magistral Medium (raisonnement)'],
+      ['codestral-latest','Codestral (code)']
+    ]
+  },
+  /* Cloudflare Workers AI : compte + jeton API sur dash.cloudflare.com (Workers AI → REST).
+     L'URL d'appel dépend de l'Account ID et du modèle : /accounts/{id}/ai/run/{modèle}. */
+  cloudflare:{
+    url:'https://api.cloudflare.com/client/v4/accounts',
+    fast:'@cf/meta/llama-3.1-8b-instruct-fast',
+    fallback:'@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    models:[
+      ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B (recommandé)'],
+      ['@cf/meta/llama-4-scout-17b-16e-instruct','Llama 4 Scout'],
+      ['@cf/meta/llama-3.1-8b-instruct-fast','Llama 3.1 8B (rapide)'],
+      ['@cf/deepseek-ai/deepseek-r1-distill-qwen-32b','DeepSeek R1 (raisonnement)'],
+      ['@cf/qwen/qwen2.5-coder-32b-instruct','Qwen2.5 Coder 32B (code)'],
+      ['@cf/mistralai/mistral-small-3.1-24b-instruct','Mistral Small 3.1']
+    ]
+  },
   /* CoArena : API compatible OpenAI, clé gratuite (30 requêtes/min, 2 en même temps). La liste des modèles est chargée depuis /models. */
   coarena:{
     url:'https://coarena.ai/api/v1/chat/completions',
@@ -1313,11 +1346,12 @@ const PROVIDERS={
   }
 };
 function persistAiConfig(){
-  writeStorage({provider:provider,keys:keys,models:models});
+  writeStorage({provider:provider,keys:keys,models:models,cfAccountId:cfAccountId});
 }
 let provider=(stored.provider&&PROVIDERS[stored.provider])?stored.provider:'groq';
-const keys=Object.assign({groq:'',openrouter:'',coarena:''},stored.keys||{});
-const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:''},stored.models||{});
+const keys=Object.assign({groq:'',openrouter:'',coarena:'',mistral:'',cloudflare:''},stored.keys||{});
+const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:'',mistral:'mistral-large-latest',cloudflare:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'},stored.models||{});
+let cfAccountId=stored.cfAccountId||'';
 const RETIRED_GROQ={
   'llama-3.3-70b-versatile':'openai/gpt-oss-120b',
   'llama-3.1-8b-instant':'openai/gpt-oss-20b',
@@ -1343,8 +1377,10 @@ function activeKey(){return keys[provider];}
 function fillModels(){
   const list=PROVIDERS[provider].models;
   const isCo=provider==='coarena';
+  const isCf=provider==='cloudflare';
   $('gModel').innerHTML=list.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');
-  $('gModelId').style.display=isCo?'':'none';
+  $('gModelId').style.display=(isCo||isCf)?'':'none';
+  $('gAcc').style.display=isCf?'':'none';
   $('gRefresh').style.display=isCo?'':'none';
   if(isCo){
     const cur=models.coarena||'';
@@ -1360,7 +1396,7 @@ function fillModels(){
 }
 function pickModel(v){
   models[provider]=v;
-  if(provider==='coarena') $('gModelId').value=v;
+  if(provider==='coarena'||provider==='cloudflare') $('gModelId').value=v;
   persistAiConfig();
 }
 async function refreshCoarenaModels(manual){
@@ -1381,6 +1417,7 @@ async function refreshCoarenaModels(manual){
 function setProvider(p){
   provider=p;
   $('gKey').value=keys[p]||'';
+  $('gAcc').value=cfAccountId;
   fillModels();
   persistAiConfig();
   if(p==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
@@ -1388,6 +1425,7 @@ function setProvider(p){
 function openSettings(){
   $('gProvider').value=provider;
   $('gKey').value=keys[provider];
+  $('gAcc').value=cfAccountId;
   $('gSave').checked=localSave;
   fillModels();
   if(provider==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
@@ -1519,11 +1557,11 @@ const SYS_GEN = [
   'Le code doit marcher dès le chargement et gérer le champ vide.'
 ].join('\n');
 
-async function generateCode(prompt, spec) {
+async function generateCode(prompt, spec, a, d) {
   workNote('Génération du fichier', 'passe 1 : structure du HTML');
   const raw = await aiChatStream([
     { role: 'system', content: SYS_GEN },
-    { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) }
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) + '\n\nPLAN :\n' + JSON.stringify(spec) }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
     workProgress('Génération du fichier', 'passe 1 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p1');
   });
@@ -1533,11 +1571,11 @@ async function generateCode(prompt, spec) {
   return html;
 }
 
-async function enrichCode(code, spec, prompt) {
+async function enrichCode(code, spec, prompt, a, d) {
   workNote('Génération du fichier', 'passe 2 : logique et détails');
   const raw = await aiChatStream([
     { role: 'system', content: 'Voici le squelette d\'une application HTML. Complète-le : implémente toute la logique JavaScript prévue par le PLAN (chaque fonction listée doit vraiment fonctionner), affine les interactions, les états, les cas limites et les animations. Garde la structure HTML existante. Réponds UNIQUEMENT par le fichier HTML complet dans ```html. Les CDN publics et les polices Google Fonts (link ou @import) sont autorisés. Pas de localStorage, sessionStorage, alert, confirm ni prompt.' },
-    { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
     workProgress('Génération du fichier', 'passe 2 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p2');
   });
@@ -1612,14 +1650,88 @@ async function checkCriteria(code, spec) {
   const j = parseJson(raw);
   return (j && j.ok !== true && Array.isArray(j.manques)) ? j.manques.filter(x => typeof x === 'string' && x.trim()).slice(0, 5) : [];
 }
+function reasoningCtx(a, d) {
+  let out = '';
+  if (a) out += '\n\nANALYSE :\n' + JSON.stringify({ resume: a.resume, type: a.type, fonctions: a.fonctions, contraintes: a.contraintes });
+  if (d) out += '\n\nCONCEPTION :\n' + JSON.stringify({ approche: d.approche, choix: d.choix, donnees: d.donnees });
+  return out;
+}
+async function analyzeRequest(prompt) {
+  workNote('Analyse', 'décomposition de la demande');
+  let a = null;
+  try {
+    const raw = await aiChat([
+      { role: 'system', content: 'Analyse la demande d\'application de l\'utilisateur. Réponds UNIQUEMENT par un JSON {"resume":"demande reformulée en une phrase","type":"type d\'application en 1 à 2 mots","fonctions":["fonctions détectées, 3 à 6, très courtes"],"contraintes":["contraintes implicites ou explicites, maximum 3, très courtes"]}. Rien d\'autre.' },
+      { role: 'user', content: prompt }
+    ], { role: 'fast', temp: 0.1, max: 500 });
+    a = parseJson(raw);
+  } catch (e) {}
+  if (!a || typeof a.resume !== 'string' || !a.resume.trim()) a = { resume: prompt.slice(0, 120), type: '', fonctions: [], contraintes: [] };
+  a.fonctions = (Array.isArray(a.fonctions) ? a.fonctions : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 6);
+  a.contraintes = (Array.isArray(a.contraintes) ? a.contraintes : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 3);
+  workNote('Analyse', a.resume.trim());
+  if (a.type) workNote('Analyse', 'type : ' + String(a.type).slice(0, 40));
+  if (a.contraintes.length) workNote('Analyse', 'contraintes : ' + a.contraintes.join(' · '));
+  return a;
+}
+async function designApp(a, prompt) {
+  workNote('Conception', 'choix d\'architecture');
+  let d = null;
+  try {
+    const raw = await aiChat([
+      { role: 'system', content: 'Tu conçois l\'architecture d\'une application HTML mono-fichier. Réponds UNIQUEMENT par un JSON {"approche":"stratégie générale en une phrase","choix":[{"quoi":"décision concrète","pourquoi":"justification en quelques mots"}],"donnees":["données principales à manipuler, maximum 4"]}. Maximum 4 choix, chaque justification fait 8 mots maximum. Rien d\'autre.' },
+      { role: 'user', content: 'Demande : ' + prompt + '\n\nANALYSE :\n' + JSON.stringify({ resume: a.resume, type: a.type, fonctions: a.fonctions, contraintes: a.contraintes }) }
+    ], { role: 'fast', temp: 0.2, max: 800 });
+    d = parseJson(raw);
+  } catch (e) {}
+  if (!d || typeof d.approche !== 'string') d = { approche: '', choix: [], donnees: [] };
+  d.choix = (Array.isArray(d.choix) ? d.choix : []).filter(c => c && typeof c.quoi === 'string' && c.quoi.trim()).slice(0, 4);
+  d.donnees = (Array.isArray(d.donnees) ? d.donnees : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4);
+  if (d.approche.trim()) workNote('Conception', d.approche.trim().slice(0, 140));
+  d.choix.forEach(c => workNote('Conception', (typeof c.pourquoi === 'string' && c.pourquoi.trim() ? '[' + c.pourquoi.trim() + '] ' : '') + c.quoi.trim()));
+  if (d.donnees.length) workNote('Conception', 'données : ' + d.donnees.join(' · '));
+  return d;
+}
+async function critiqueCode(code, spec, prompt) {
+  workNote('Auto-critique', 'revue du code face au plan');
+  const crit = (spec && Array.isArray(spec.criteres) ? spec.criteres : []).slice(0, 8);
+  const raw = await aiChat([
+    { role: 'system', content: 'Tu relis le code d\'une application HTML produite pour une demande, comme un développeur senior. Réponds UNIQUEMENT par un JSON {"note":"note sur 10","problemes":[{"severite":"majeur" ou "mineur","description":"problème observé, court","correction":"quoi corriger, court"}]}. Maximum 4 problèmes, uniquement des problèmes réels et vérifiables dans le code. Si tout est correct, problemes est vide. Rien d\'autre.' },
+    { role: 'user', content: 'DEMANDE :\n' + prompt + '\n\nFONCTIONS ATTENDUES :\n- ' + ((spec && spec.fonctions) || []).join('\n- ') + (crit.length ? '\n\nCRITÈRES :\n- ' + crit.join('\n- ') : '') + '\n\nCODE :\n' + String(code).slice(0, 30000) }
+  ], { role: 'strong', temp: 0.2, max: 1200 });
+  const j = parseJson(raw);
+  const pbs = (j && Array.isArray(j.problemes) ? j.problemes : []).filter(p => p && typeof p.description === 'string' && p.description.trim()).slice(0, 4);
+  workNote('Auto-critique', j && typeof j.note === 'string' && j.note.trim() ? ('note : ' + j.note.trim().slice(0, 20)) : 'revue terminée');
+  if (!pbs.length) workNote('Auto-critique', 'aucun problème bloquant');
+  pbs.forEach(p => workNote('Auto-critique', '[' + (p.severite === 'majeur' ? 'majeur' : 'mineur') + '] ' + p.description.trim().slice(0, 120)));
+  return pbs;
+}
+async function critiqueLoop(r, spec, prompt, status) {
+  for (let it = 0; it < 2; it++) {
+    const pbs = await critiqueCode(r.code, spec, prompt);
+    const majors = pbs.filter(p => p.severite === 'majeur');
+    if (!majors.length) return r;
+    workNote('Auto-critique', majors.length + ' correction(s) lancée(s)');
+    let r2 = null;
+    try {
+      const fixed = await fixProblems(r.code, majors.map(p => p.description.trim() + (typeof p.correction === 'string' && p.correction.trim() ? ' — ' + p.correction.trim() : '')));
+      r2 = await repairLoop(fixed, 2, status || setStatus, spec);
+    } catch (e) { return r; }
+    if (!r2 || !r2.code || !/<html/i.test(r2.code) || r2.problems.length > r.problems.length) return r;
+    r = r2;
+    if (it === 0) workNote('Auto-critique', 'seconde passe de revue');
+  }
+  return r;
+}
 async function buildApp(prompt) {
   startWork();
   try {
-    workNote('Plan', 'lecture de la demande');
-    const spec = await makeSpec(prompt);
+    const a = await analyzeRequest(prompt);
+    const d = await designApp(a, prompt);
+    const spec = await makeSpec(prompt, a, d);
     workNote('Plan', (spec.fonctions || []).slice(0, 5).join(' · ') || prompt.slice(0, 80));
-    let code = await generateCode(prompt, spec);
-    code = await enrichCode(code, spec, prompt);
+    let code = await generateCode(prompt, spec, a, d);
+    code = await enrichCode(code, spec, prompt, a, d);
     let r = await repairLoop(code, 3, setStatus, spec);
     if (!r.code || !/<html/i.test(r.code)) throw new Error('Aucun fichier HTML reçu');
     if (!r.problems.length) {
@@ -1635,6 +1747,7 @@ async function buildApp(prompt) {
         }
       } catch (e) {}
     }
+    r = await critiqueLoop(r, spec, prompt, setStatus);
     finishWork(false);
     return { spec, code: r.code, problems: r.problems || [], fixes: r.fixes || 0, manques: [] };
   } catch (e) {
@@ -1680,20 +1793,22 @@ async function updateApp(p, request, selection) {
 }
 
 /* ── Compatibility wrappers ── */
-async function makeSpec(prompt) {
+async function makeSpec(prompt, a, d) {
   const task = createTask(prompt);
   task.state = 'planning';
   const raw = await aiChat([
-    { role: 'system', content: 'Produis un PLAN JSON détaillé : {"titre":"","description":"","fonctions":[6 à 10 fonctions concrètes],"structure_html":["blocs principaux du fichier"],"donnees":["données à manipuler"],"etats":[],"interactions":[],"cas_limites":[],"criteres":["critères de qualité vérifiables"]}. Sois précis et adapté à la demande.' },
-    { role: 'user', content: prompt }
+    { role: 'system', content: 'Produis un PLAN JSON détaillé : {"titre":"","description":"","raisonnement":["justification courte de chaque choix majeur, 2 à 4"],"fonctions":[6 à 10 fonctions concrètes],"structure_html":["blocs principaux du fichier"],"donnees":["données à manipuler"],"etats":[],"interactions":[],"cas_limites":[],"criteres":["critères de qualité vérifiables"]}. Sois précis, adapté à la demande et cohérent avec l\'analyse et la conception fournies.' },
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) }
   ], { role: 'fast', temp: 0.2, max: 2000 });
   try {
     const s = parseJson(raw);
     s.fonctions = s.fonctions || [prompt];
     s.criteres = s.criteres || [];
+    s.raisonnement = (Array.isArray(s.raisonnement) ? s.raisonnement : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4);
+    s.raisonnement.forEach(rz => workNote('Plan', rz.trim()));
     return s;
   } catch {
-    return { titre: prompt.slice(0, 40), fonctions: [prompt], criteres: [], _fallback: true };
+    return { titre: prompt.slice(0, 40), fonctions: [prompt], criteres: [], raisonnement: [], _fallback: true };
   }
 }
 
@@ -1717,7 +1832,22 @@ function clientId(){
   return cid;
 }
 function proxyOn(){return !activeKey()&&!!PROXY.url;}
-function apiEndpoint(){
+let lastRelay=false;
+async function fetchAI(url, opts){
+  lastRelay=false;
+  try{
+    return await fetch(url, opts);
+  }catch(e){
+    if(!PROXY.url || /relay=/.test(url) || !/^https:/.test(url)) throw e;
+    const relay=PROXY.url+(PROXY.url.includes('?')?'&':'?')+'relay='+encodeURIComponent(url);
+    let r2;
+    try{ r2=await fetch(relay, opts); }
+    catch(e2){ throw e; }
+    lastRelay=true;
+    return r2;
+  }
+}
+function apiEndpoint(model){
   const headers={'Content-Type':'application/json'};
   if(proxyOn()){
     headers['X-Platinium-Client']=clientId();
@@ -1725,26 +1855,29 @@ function apiEndpoint(){
   }
   headers['Authorization']='Bearer '+activeKey();
   if(provider==='openrouter')headers['X-Title']='Platinium';
-  return {url:PROVIDERS[provider].url,headers:headers};
+  let url=PROVIDERS[provider].url;
+  if(provider==='cloudflare') url=url+'/'+(cfAccountId||'ACCOUNT_ID')+'/ai/run/'+encodeURIComponent(model||models[provider]||'');
+  return {url:url,headers:headers};
 }
 async function callModel(model, messages, temp, maxTokens) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const ep=apiEndpoint();
+  const ep=apiEndpoint(model);
   const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens };
+  if (provider === 'cloudflare' && !proxyOn()) delete payload.model;
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(ep.url, {
+  const r = await fetchAI(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
   });
   if (!r.ok) {
     let t = r.statusText;
-    try { t = (await r.json()).error.message; } catch (_) {}
+    try { const je=await r.json(); t=(je.error&&je.error.message)||(je.errors&&je.errors[0]&&je.errors[0].message)||t; } catch (_) {}
     const err = new Error(r.status + ' ' + t + ' (modèle envoyé : ' + model + ')');
     err.status = r.status;
     throw err;
@@ -1752,6 +1885,9 @@ async function callModel(model, messages, temp, maxTokens) {
   const j = await r.json();
   const msg = j.choices && j.choices[0] && j.choices[0].message;
   let txt = (msg && msg.content) || '';
+  if (provider === 'cloudflare' && !proxyOn()) {
+    txt = String((j.result && j.result.response) || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  }
   const reasoning = (msg && msg.reasoning) || '';
   if (!String(txt).trim()) txt = reasoning;
   else if (!/<html|<!doctype|```/i.test(txt) && /<html|<!doctype|```html/i.test(reasoning)) txt = reasoning;
@@ -1765,21 +1901,22 @@ async function callModel(model, messages, temp, maxTokens) {
 async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const ep=apiEndpoint();
+  const ep=apiEndpoint(model);
   const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens, stream: true };
+  if (provider === 'cloudflare' && !proxyOn()) delete payload.model;
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(ep.url, {
+  const r = await fetchAI(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
   });
   if (!r.ok) {
     let t = r.statusText;
-    try { t = (await r.json()).error.message; } catch (_) {}
+    try { const je=await r.json(); t=(je.error&&je.error.message)||(je.errors&&je.errors[0]&&je.errors[0].message)||t; } catch (_) {}
     const err = new Error(r.status + ' ' + t + ' (modèle envoyé : ' + model + ')');
     err.status = r.status;
     throw err;
@@ -1787,6 +1924,11 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   const reader = r.body && r.body.getReader ? r.body.getReader() : null;
   if (!reader) {
     const j = await r.json();
+    if (provider === 'cloudflare' && !proxyOn()) {
+      const txtC = String((j.result && j.result.response) || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (onDelta) onDelta(txtC, txtC);
+      return txtC;
+    }
     const msg = j.choices && j.choices[0] && j.choices[0].message;
     const txt0 = (msg && msg.content) || '';
     if (onDelta) onDelta(txt0, txt0);
@@ -1814,11 +1956,16 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
           full += d.content;
           const now = Date.now();
           if (onDelta && now - lastPing > 400) { lastPing = now; onDelta(d.content, full); }
+        } else if (typeof j.response === 'string' && j.response) {
+          full += j.response;
+          const now = Date.now();
+          if (onDelta && now - lastPing > 400) { lastPing = now; onDelta(j.response, full); }
         }
       } catch (_) {}
     }
   }
   let txt = full;
+  if (provider === 'cloudflare' && !proxyOn()) txt = txt.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() || reasoning;
   if (!String(txt).trim()) txt = reasoning;
   else if (!/<html|<!doctype|```/i.test(txt) && /<html|<!doctype|```html/i.test(reasoning)) txt = reasoning;
   if (!String(txt).trim()) {
@@ -2007,34 +2154,47 @@ function startWork(){
   scrollChat();
 }
 const W_ICO={
-  folder:'<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>',
-  file:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>',
-  pen:'<path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/>',
-  list:'<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>',
-  search:'<path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>',
-  shield:'<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/>',
-  wrench:'<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75a4.5 4.5 0 0 1-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 1 1-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 0 1 6.336-4.486l-3.276 3.276a3.004 3.004 0 0 0 2.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.867 19.125h.008v.008h-.008v-.008Z"/>',
-  check:'<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>',
-  dot:'<circle cx="12" cy="12" r="3.5"/>'
+  brain:'<path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294"/><path d="M17.996 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.465"/><path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.465"/><path d="M6.004 5.125a4 4 0 0 0-2.526 5.77"/>',
+  search:'<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  bot:'<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+  plan:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  ccheck:'<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  pen:'<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+  filetext:'<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  list:'<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
+  file:'<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  loader:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  circle:'<circle cx="12" cy="12" r="10"/>',
+  dot:'<circle cx="12" cy="12" r="1"/>'
 };
 function wsvg(k){
   return '<svg class="w-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(W_ICO[k]||W_ICO.dot)+'</svg>';
 }
 function groupIcon(t){
   t=(t||'').toLowerCase();
+  if(/réflexion|brain/.test(t)) return 'brain';
+  if(/auto-critique|revue/.test(t)) return 'bot';
+  if(/conception|architecture/.test(t)) return 'bulb';
+  if(/analyse|décomposition/.test(t)) return 'search';
   if(/recherche|find|search/.test(t)) return 'search';
-  if(/lecture|read/.test(t)) return 'folder';
-  if(/plan/.test(t)) return 'list';
-  if(/vérification|validate/.test(t)) return 'shield';
-  if(/réparation|repair/.test(t)) return 'wrench';
+  if(/lecture|read/.test(t)) return 'filetext';
+  if(/critères/.test(t)) return 'ccheck';
+  if(/plan/.test(t)) return 'plan';
+  if(/vérification|validate/.test(t)) return 'ccheck';
+  if(/réparation|repair/.test(t)) return 'refresh';
   if(/terminée|finish/.test(t)) return 'check';
   if(/génération|modification|réécriture|écrit/.test(t)) return 'pen';
-  return 'dot';
+  return 'circle';
 }
 function detailIcon(t){
   t=(t||'').toLowerCase();
   if(/recherch|query|sélecteur|selector/.test(t)) return 'search';
-  if(/list|répertoire|arborescence/.test(t)) return 'folder';
+  if(/list|répertoire|arborescence/.test(t)) return 'list';
+  if(/données|data|base/.test(t)) return 'database';
   if(/remplac|appliqu|correctif|écrit|style|script/.test(t)) return 'pen';
   return 'file';
 }
@@ -2050,7 +2210,7 @@ function workProgress(title, text, key){
     d=document.createElement('div');
     d.className='work-detail work-progress';
     d.dataset.key=key;
-    d.innerHTML=wsvg(detailIcon(text))+'<span></span>';
+    d.innerHTML=wsvg('loader')+'<span></span>';
     g.appendChild(d);
   }
   d.lastElementChild.textContent=text;
@@ -2073,13 +2233,14 @@ function syncGroup(g){
 function completeGroup(g){
   if(!g||g.dataset.done) return;
   g.dataset.done='1';
+  g.classList.add('closed');
   const t0=parseInt(g.dataset.t0||'0',10);
   const secs=t0?Math.max(1,Math.round((Date.now()-t0)/1000)):0;
   const c=g.querySelector('.cnt');
   if(c){
     const n=g.querySelectorAll('.work-detail').length;
     const base=n?('· '+n+' action'+(n>1?'s':'')):'';
-    c.textContent=(base?base+' · ':'')+(secs?secs+' s':'');
+        c.textContent=(base?base+' ':'')+(secs?secs+' s':'');
   }
 }
 function completePrevGroups(list){
@@ -2352,11 +2513,11 @@ $('create').onclick=async()=>{
   writeStorage({promptDraft:''});
   busy=true;
   thinkStart=Date.now();
+  addMsg('user',v);
   try{
     if(editing){
       const prop=lastBotQuestion();
       if(prop&&await confirmProposal(v,prop)){
-        addMsg('user',v);
         await editProject(cur,prop,null,true);
         return;
       }
@@ -2364,17 +2525,15 @@ $('create').onclick=async()=>{
     if(activeKey()){
       const intent=await detectIntent(v,editing);
       if(intent==='chat'){
-        addMsg('user',v);
         addMsg('bot',await chatReply(v,cur));
         return;
       }
       if(intent==='analyze'&&cur&&cur.code){
-        addMsg('user',v);
         addMsg('bot',await analyzeReply(v,cur));
         return;
       }
     }
-    if(editing) await editProject(cur,v);
+    if(editing) await editProject(cur,v,null,true);
     else await createProject(v);
   }finally{ busy=false; }
 };
@@ -2389,8 +2548,9 @@ async function createProject(v){
   };
   projects.unshift(p);
   currentRef=p;currentProject=p.title;
+  p.msgs=[{kind:'user',text:v}];
+  appendMsg('user',v,null);
   persistProjects();
-  addMsg('user',v);
   showTitle(p);
   if(activeKey()){
     setStatus('Préparation…');
