@@ -46,7 +46,9 @@ quotidien par utilisateur** (40 générations/jour par défaut).
    wrangler deploy
    ```
 6. Copie l'URL affichée (ex. `https://platinium-proxy.<ton-sous-domaine>.workers.dev`)
-   et colle-la dans `platinium.html` :
+   puis dans Platinium : **Paramètres → « Relais CORS — URL du Worker »** et colle-la
+   (elle est sauvegardée sur l'appareil, comme la clé API — aucune édition de code).
+   Alternativement, édite la constante dans `platinium.html` :
    ```js
    const PROXY={url:'https://platinium-proxy....workers.dev'};
    ```
@@ -79,5 +81,5 @@ Domaines autorisés par le relais (liste dans `server/worker.js`) :
 `api.mistral.ai`, `api.cloudflare.com`, `api.groq.com`, `openrouter.ai`, `coarena.ai`.
 
 En résumé :
-- Tu as déployé le Worker et rempli `PROXY.url` → **Mistral et Cloudflare fonctionnent** avec ta clé perso, sans autre réglage.
+- Tu as déployé le Worker et collé son URL dans **Paramètres → « Relais CORS »** → **Mistral et Cloudflare fonctionnent** avec ta clé perso, sans autre réglage.
 - Pas de Worker déployé → utilise Groq, OpenRouter ou CoArena (CORS ouverts).
