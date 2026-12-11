@@ -677,9 +677,11 @@
       <option value="openrouter">OpenRouter</option>
       <option value="coarena">CoArena (gratuit)</option>
       <option value="mistral">Mistral AI</option>
+      <option value="cloudflare">Cloudflare Workers AI</option>
     </select>
     <label for="gKey">Clé API</label>
-    <input id="gKey" type="password" placeholder="gsk_…, sk-or-…, clé CoArena ou clé Mistral" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
+    <input id="gKey" type="password" placeholder="gsk_…, sk-or-…, clé Mistral, CoArena ou jeton Cloudflare" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
+    <input id="gAcc" type="text" placeholder="Account ID Cloudflare (dash.cloudflare.com)" autocomplete="off" oninput="cfAccountId=this.value.trim();persistAiConfig()" style="display:none">
     <label for="gModel">Modèle</label>
     <select id="gModel" onchange="pickModel(this.value)"></select>
     <p id="modelLive" style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.4"></p>
@@ -1319,6 +1321,21 @@ const PROVIDERS={
       ['codestral-latest','Codestral (code)']
     ]
   },
+  /* Cloudflare Workers AI : compte + jeton API sur dash.cloudflare.com (Workers AI → REST).
+     L'URL d'appel dépend de l'Account ID et du modèle : /accounts/{id}/ai/run/{modèle}. */
+  cloudflare:{
+    url:'https://api.cloudflare.com/client/v4/accounts',
+    fast:'@cf/meta/llama-3.1-8b-instruct-fast',
+    fallback:'@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    models:[
+      ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B (recommandé)'],
+      ['@cf/meta/llama-4-scout-17b-16e-instruct','Llama 4 Scout'],
+      ['@cf/meta/llama-3.1-8b-instruct-fast','Llama 3.1 8B (rapide)'],
+      ['@cf/deepseek-ai/deepseek-r1-distill-qwen-32b','DeepSeek R1 (raisonnement)'],
+      ['@cf/qwen/qwen2.5-coder-32b-instruct','Qwen2.5 Coder 32B (code)'],
+      ['@cf/mistralai/mistral-small-3.1-24b-instruct','Mistral Small 3.1']
+    ]
+  },
   /* CoArena : API compatible OpenAI, clé gratuite (30 requêtes/min, 2 en même temps). La liste des modèles est chargée depuis /models. */
   coarena:{
     url:'https://coarena.ai/api/v1/chat/completions',
@@ -1329,11 +1346,12 @@ const PROVIDERS={
   }
 };
 function persistAiConfig(){
-  writeStorage({provider:provider,keys:keys,models:models});
+  writeStorage({provider:provider,keys:keys,models:models,cfAccountId:cfAccountId});
 }
 let provider=(stored.provider&&PROVIDERS[stored.provider])?stored.provider:'groq';
-const keys=Object.assign({groq:'',openrouter:'',coarena:'',mistral:''},stored.keys||{});
-const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:'',mistral:'mistral-large-latest'},stored.models||{});
+const keys=Object.assign({groq:'',openrouter:'',coarena:'',mistral:'',cloudflare:''},stored.keys||{});
+const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:'',mistral:'mistral-large-latest',cloudflare:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'},stored.models||{});
+let cfAccountId=stored.cfAccountId||'';
 const RETIRED_GROQ={
   'llama-3.3-70b-versatile':'openai/gpt-oss-120b',
   'llama-3.1-8b-instant':'openai/gpt-oss-20b',
@@ -1359,8 +1377,10 @@ function activeKey(){return keys[provider];}
 function fillModels(){
   const list=PROVIDERS[provider].models;
   const isCo=provider==='coarena';
+  const isCf=provider==='cloudflare';
   $('gModel').innerHTML=list.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');
-  $('gModelId').style.display=isCo?'':'none';
+  $('gModelId').style.display=(isCo||isCf)?'':'none';
+  $('gAcc').style.display=isCf?'':'none';
   $('gRefresh').style.display=isCo?'':'none';
   if(isCo){
     const cur=models.coarena||'';
@@ -1376,7 +1396,7 @@ function fillModels(){
 }
 function pickModel(v){
   models[provider]=v;
-  if(provider==='coarena') $('gModelId').value=v;
+  if(provider==='coarena'||provider==='cloudflare') $('gModelId').value=v;
   persistAiConfig();
 }
 async function refreshCoarenaModels(manual){
@@ -1397,6 +1417,7 @@ async function refreshCoarenaModels(manual){
 function setProvider(p){
   provider=p;
   $('gKey').value=keys[p]||'';
+  $('gAcc').value=cfAccountId;
   fillModels();
   persistAiConfig();
   if(p==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
@@ -1404,6 +1425,7 @@ function setProvider(p){
 function openSettings(){
   $('gProvider').value=provider;
   $('gKey').value=keys[provider];
+  $('gAcc').value=cfAccountId;
   $('gSave').checked=localSave;
   fillModels();
   if(provider==='coarena'&&!PROVIDERS.coarena.models.length) refreshCoarenaModels(false);
@@ -1810,7 +1832,7 @@ function clientId(){
   return cid;
 }
 function proxyOn(){return !activeKey()&&!!PROXY.url;}
-function apiEndpoint(){
+function apiEndpoint(model){
   const headers={'Content-Type':'application/json'};
   if(proxyOn()){
     headers['X-Platinium-Client']=clientId();
@@ -1818,14 +1840,17 @@ function apiEndpoint(){
   }
   headers['Authorization']='Bearer '+activeKey();
   if(provider==='openrouter')headers['X-Title']='Platinium';
-  return {url:PROVIDERS[provider].url,headers:headers};
+  let url=PROVIDERS[provider].url;
+  if(provider==='cloudflare') url=url+'/'+(cfAccountId||'ACCOUNT_ID')+'/ai/run/'+encodeURIComponent(model||models[provider]||'');
+  return {url:url,headers:headers};
 }
 async function callModel(model, messages, temp, maxTokens) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const ep=apiEndpoint();
+  const ep=apiEndpoint(model);
   const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens };
+  if (provider === 'cloudflare' && !proxyOn()) delete payload.model;
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
@@ -1837,7 +1862,7 @@ async function callModel(model, messages, temp, maxTokens) {
   });
   if (!r.ok) {
     let t = r.statusText;
-    try { t = (await r.json()).error.message; } catch (_) {}
+    try { const je=await r.json(); t=(je.error&&je.error.message)||(je.errors&&je.errors[0]&&je.errors[0].message)||t; } catch (_) {}
     const err = new Error(r.status + ' ' + t + ' (modèle envoyé : ' + model + ')');
     err.status = r.status;
     throw err;
@@ -1845,6 +1870,9 @@ async function callModel(model, messages, temp, maxTokens) {
   const j = await r.json();
   const msg = j.choices && j.choices[0] && j.choices[0].message;
   let txt = (msg && msg.content) || '';
+  if (provider === 'cloudflare' && !proxyOn()) {
+    txt = String((j.result && j.result.response) || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  }
   const reasoning = (msg && msg.reasoning) || '';
   if (!String(txt).trim()) txt = reasoning;
   else if (!/<html|<!doctype|```/i.test(txt) && /<html|<!doctype|```html/i.test(reasoning)) txt = reasoning;
@@ -1858,9 +1886,10 @@ async function callModel(model, messages, temp, maxTokens) {
 async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   model = resolveModel(model);
   if (!model) throw new Error('Choisis d\'abord un modèle dans les paramètres.');
-  const ep=apiEndpoint();
+  const ep=apiEndpoint(model);
   const headers = ep.headers;
   const payload = { model, messages, temperature: temp, max_tokens: maxTokens, stream: true };
+  if (provider === 'cloudflare' && !proxyOn()) delete payload.model;
   if (provider === 'groq' && /gpt-oss/.test(model)) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
@@ -1872,7 +1901,7 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   });
   if (!r.ok) {
     let t = r.statusText;
-    try { t = (await r.json()).error.message; } catch (_) {}
+    try { const je=await r.json(); t=(je.error&&je.error.message)||(je.errors&&je.errors[0]&&je.errors[0].message)||t; } catch (_) {}
     const err = new Error(r.status + ' ' + t + ' (modèle envoyé : ' + model + ')');
     err.status = r.status;
     throw err;
@@ -1880,6 +1909,11 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
   const reader = r.body && r.body.getReader ? r.body.getReader() : null;
   if (!reader) {
     const j = await r.json();
+    if (provider === 'cloudflare' && !proxyOn()) {
+      const txtC = String((j.result && j.result.response) || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (onDelta) onDelta(txtC, txtC);
+      return txtC;
+    }
     const msg = j.choices && j.choices[0] && j.choices[0].message;
     const txt0 = (msg && msg.content) || '';
     if (onDelta) onDelta(txt0, txt0);
@@ -1907,11 +1941,16 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
           full += d.content;
           const now = Date.now();
           if (onDelta && now - lastPing > 400) { lastPing = now; onDelta(d.content, full); }
+        } else if (typeof j.response === 'string' && j.response) {
+          full += j.response;
+          const now = Date.now();
+          if (onDelta && now - lastPing > 400) { lastPing = now; onDelta(j.response, full); }
         }
       } catch (_) {}
     }
   }
   let txt = full;
+  if (provider === 'cloudflare' && !proxyOn()) txt = txt.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() || reasoning;
   if (!String(txt).trim()) txt = reasoning;
   else if (!/<html|<!doctype|```/i.test(txt) && /<html|<!doctype|```html/i.test(reasoning)) txt = reasoning;
   if (!String(txt).trim()) {
