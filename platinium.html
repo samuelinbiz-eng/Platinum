@@ -727,7 +727,7 @@ function describeError(e){
   if(st===429) return 'Limite de requêtes atteinte : attends quelques secondes puis réessaie.';
   if(st===404||(st===400&&/model/i.test(m))) return 'Ce modèle n\'est pas disponible. Choisis-en un autre dans Paramètres.';
   if(st>=500) return 'Le fournisseur IA a un souci temporaire. Réessaie dans un instant.';
-  if(/fetch|network|failed|load failed/i.test(m)) return 'Connexion impossible : vérifie ta connexion internet.';
+  if(/fetch|network|failed|load failed/i.test(m)) return 'Connexion impossible : vérifie ta connexion internet. Si tu utilises Mistral ou Cloudflare, leur API bloque les appels directs du navigateur (CORS) : déployez le relais du dossier server/ puis renseigne son URL dans PROXY.url, ou choisis Groq, OpenRouter ou CoArena.';
   if(/réponse vide|invalide/i.test(m)) return 'La réponse du modèle était vide ou invalide. Réessaie ; si ça persiste, change de modèle.';
   return '';
 }
@@ -1832,6 +1832,21 @@ function clientId(){
   return cid;
 }
 function proxyOn(){return !activeKey()&&!!PROXY.url;}
+let lastRelay=false;
+async function fetchAI(url, opts){
+  lastRelay=false;
+  try{
+    return await fetch(url, opts);
+  }catch(e){
+    if(!PROXY.url || /relay=/.test(url) || !/^https:/.test(url)) throw e;
+    const relay=PROXY.url+(PROXY.url.includes('?')?'&':'?')+'relay='+encodeURIComponent(url);
+    let r2;
+    try{ r2=await fetch(relay, opts); }
+    catch(e2){ throw e; }
+    lastRelay=true;
+    return r2;
+  }
+}
 function apiEndpoint(model){
   const headers={'Content-Type':'application/json'};
   if(proxyOn()){
@@ -1855,7 +1870,7 @@ async function callModel(model, messages, temp, maxTokens) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(ep.url, {
+  const r = await fetchAI(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
@@ -1894,7 +1909,7 @@ async function callModelStream(model, messages, temp, maxTokens, onDelta) {
     payload.reasoning_effort = 'low';
     if (payload.max_tokens < 2000) payload.max_tokens = 2000;
   }
-  const r = await fetch(ep.url, {
+  const r = await fetchAI(ep.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
