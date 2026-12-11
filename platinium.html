@@ -1519,11 +1519,11 @@ const SYS_GEN = [
   'Le code doit marcher dès le chargement et gérer le champ vide.'
 ].join('\n');
 
-async function generateCode(prompt, spec) {
+async function generateCode(prompt, spec, a, d) {
   workNote('Génération du fichier', 'passe 1 : structure du HTML');
   const raw = await aiChatStream([
     { role: 'system', content: SYS_GEN },
-    { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) }
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) + '\n\nPLAN :\n' + JSON.stringify(spec) }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
     workProgress('Génération du fichier', 'passe 1 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p1');
   });
@@ -1533,11 +1533,11 @@ async function generateCode(prompt, spec) {
   return html;
 }
 
-async function enrichCode(code, spec, prompt) {
+async function enrichCode(code, spec, prompt, a, d) {
   workNote('Génération du fichier', 'passe 2 : logique et détails');
   const raw = await aiChatStream([
     { role: 'system', content: 'Voici le squelette d\'une application HTML. Complète-le : implémente toute la logique JavaScript prévue par le PLAN (chaque fonction listée doit vraiment fonctionner), affine les interactions, les états, les cas limites et les animations. Garde la structure HTML existante. Réponds UNIQUEMENT par le fichier HTML complet dans ```html. Les CDN publics et les polices Google Fonts (link ou @import) sont autorisés. Pas de localStorage, sessionStorage, alert, confirm ni prompt.' },
-    { role: 'user', content: 'Demande : ' + prompt + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) + '\n\nPLAN :\n' + JSON.stringify(spec) + '\n\nSQUELETTE :\n' + code }
   ], { role: 'strong', temp: 0.3, max: 16000 }, (delta, full) => {
     workProgress('Génération du fichier', 'passe 2 : ' + (String(full||'').split('\n').length) + ' lignes écrites…', 'p2');
   });
@@ -1612,14 +1612,88 @@ async function checkCriteria(code, spec) {
   const j = parseJson(raw);
   return (j && j.ok !== true && Array.isArray(j.manques)) ? j.manques.filter(x => typeof x === 'string' && x.trim()).slice(0, 5) : [];
 }
+function reasoningCtx(a, d) {
+  let out = '';
+  if (a) out += '\n\nANALYSE :\n' + JSON.stringify({ resume: a.resume, type: a.type, fonctions: a.fonctions, contraintes: a.contraintes });
+  if (d) out += '\n\nCONCEPTION :\n' + JSON.stringify({ approche: d.approche, choix: d.choix, donnees: d.donnees });
+  return out;
+}
+async function analyzeRequest(prompt) {
+  workNote('Analyse', 'décomposition de la demande');
+  let a = null;
+  try {
+    const raw = await aiChat([
+      { role: 'system', content: 'Analyse la demande d\'application de l\'utilisateur. Réponds UNIQUEMENT par un JSON {"resume":"demande reformulée en une phrase","type":"type d\'application en 1 à 2 mots","fonctions":["fonctions détectées, 3 à 6, très courtes"],"contraintes":["contraintes implicites ou explicites, maximum 3, très courtes"]}. Rien d\'autre.' },
+      { role: 'user', content: prompt }
+    ], { role: 'fast', temp: 0.1, max: 500 });
+    a = parseJson(raw);
+  } catch (e) {}
+  if (!a || typeof a.resume !== 'string' || !a.resume.trim()) a = { resume: prompt.slice(0, 120), type: '', fonctions: [], contraintes: [] };
+  a.fonctions = (Array.isArray(a.fonctions) ? a.fonctions : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 6);
+  a.contraintes = (Array.isArray(a.contraintes) ? a.contraintes : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 3);
+  workNote('Analyse', a.resume.trim());
+  if (a.type) workNote('Analyse', 'type : ' + String(a.type).slice(0, 40));
+  if (a.contraintes.length) workNote('Analyse', 'contraintes : ' + a.contraintes.join(' · '));
+  return a;
+}
+async function designApp(a, prompt) {
+  workNote('Conception', 'choix d\'architecture');
+  let d = null;
+  try {
+    const raw = await aiChat([
+      { role: 'system', content: 'Tu conçois l\'architecture d\'une application HTML mono-fichier. Réponds UNIQUEMENT par un JSON {"approche":"stratégie générale en une phrase","choix":[{"quoi":"décision concrète","pourquoi":"justification en quelques mots"}],"donnees":["données principales à manipuler, maximum 4"]}. Maximum 4 choix, chaque justification fait 8 mots maximum. Rien d\'autre.' },
+      { role: 'user', content: 'Demande : ' + prompt + '\n\nANALYSE :\n' + JSON.stringify({ resume: a.resume, type: a.type, fonctions: a.fonctions, contraintes: a.contraintes }) }
+    ], { role: 'fast', temp: 0.2, max: 800 });
+    d = parseJson(raw);
+  } catch (e) {}
+  if (!d || typeof d.approche !== 'string') d = { approche: '', choix: [], donnees: [] };
+  d.choix = (Array.isArray(d.choix) ? d.choix : []).filter(c => c && typeof c.quoi === 'string' && c.quoi.trim()).slice(0, 4);
+  d.donnees = (Array.isArray(d.donnees) ? d.donnees : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4);
+  if (d.approche.trim()) workNote('Conception', d.approche.trim().slice(0, 140));
+  d.choix.forEach(c => workNote('Conception', (typeof c.pourquoi === 'string' && c.pourquoi.trim() ? '[' + c.pourquoi.trim() + '] ' : '') + c.quoi.trim()));
+  if (d.donnees.length) workNote('Conception', 'données : ' + d.donnees.join(' · '));
+  return d;
+}
+async function critiqueCode(code, spec, prompt) {
+  workNote('Auto-critique', 'revue du code face au plan');
+  const crit = (spec && Array.isArray(spec.criteres) ? spec.criteres : []).slice(0, 8);
+  const raw = await aiChat([
+    { role: 'system', content: 'Tu relis le code d\'une application HTML produite pour une demande, comme un développeur senior. Réponds UNIQUEMENT par un JSON {"note":"note sur 10","problemes":[{"severite":"majeur" ou "mineur","description":"problème observé, court","correction":"quoi corriger, court"}]}. Maximum 4 problèmes, uniquement des problèmes réels et vérifiables dans le code. Si tout est correct, problemes est vide. Rien d\'autre.' },
+    { role: 'user', content: 'DEMANDE :\n' + prompt + '\n\nFONCTIONS ATTENDUES :\n- ' + ((spec && spec.fonctions) || []).join('\n- ') + (crit.length ? '\n\nCRITÈRES :\n- ' + crit.join('\n- ') : '') + '\n\nCODE :\n' + String(code).slice(0, 30000) }
+  ], { role: 'strong', temp: 0.2, max: 1200 });
+  const j = parseJson(raw);
+  const pbs = (j && Array.isArray(j.problemes) ? j.problemes : []).filter(p => p && typeof p.description === 'string' && p.description.trim()).slice(0, 4);
+  workNote('Auto-critique', j && typeof j.note === 'string' && j.note.trim() ? ('note : ' + j.note.trim().slice(0, 20)) : 'revue terminée');
+  if (!pbs.length) workNote('Auto-critique', 'aucun problème bloquant');
+  pbs.forEach(p => workNote('Auto-critique', '[' + (p.severite === 'majeur' ? 'majeur' : 'mineur') + '] ' + p.description.trim().slice(0, 120)));
+  return pbs;
+}
+async function critiqueLoop(r, spec, prompt, status) {
+  for (let it = 0; it < 2; it++) {
+    const pbs = await critiqueCode(r.code, spec, prompt);
+    const majors = pbs.filter(p => p.severite === 'majeur');
+    if (!majors.length) return r;
+    workNote('Auto-critique', majors.length + ' correction(s) lancée(s)');
+    let r2 = null;
+    try {
+      const fixed = await fixProblems(r.code, majors.map(p => p.description.trim() + (typeof p.correction === 'string' && p.correction.trim() ? ' — ' + p.correction.trim() : '')));
+      r2 = await repairLoop(fixed, 2, status || setStatus, spec);
+    } catch (e) { return r; }
+    if (!r2 || !r2.code || !/<html/i.test(r2.code) || r2.problems.length > r.problems.length) return r;
+    r = r2;
+    if (it === 0) workNote('Auto-critique', 'seconde passe de revue');
+  }
+  return r;
+}
 async function buildApp(prompt) {
   startWork();
   try {
-    workNote('Plan', 'lecture de la demande');
-    const spec = await makeSpec(prompt);
+    const a = await analyzeRequest(prompt);
+    const d = await designApp(a, prompt);
+    const spec = await makeSpec(prompt, a, d);
     workNote('Plan', (spec.fonctions || []).slice(0, 5).join(' · ') || prompt.slice(0, 80));
-    let code = await generateCode(prompt, spec);
-    code = await enrichCode(code, spec, prompt);
+    let code = await generateCode(prompt, spec, a, d);
+    code = await enrichCode(code, spec, prompt, a, d);
     let r = await repairLoop(code, 3, setStatus, spec);
     if (!r.code || !/<html/i.test(r.code)) throw new Error('Aucun fichier HTML reçu');
     if (!r.problems.length) {
@@ -1635,6 +1709,7 @@ async function buildApp(prompt) {
         }
       } catch (e) {}
     }
+    r = await critiqueLoop(r, spec, prompt, setStatus);
     finishWork(false);
     return { spec, code: r.code, problems: r.problems || [], fixes: r.fixes || 0, manques: [] };
   } catch (e) {
@@ -1680,20 +1755,22 @@ async function updateApp(p, request, selection) {
 }
 
 /* ── Compatibility wrappers ── */
-async function makeSpec(prompt) {
+async function makeSpec(prompt, a, d) {
   const task = createTask(prompt);
   task.state = 'planning';
   const raw = await aiChat([
-    { role: 'system', content: 'Produis un PLAN JSON détaillé : {"titre":"","description":"","fonctions":[6 à 10 fonctions concrètes],"structure_html":["blocs principaux du fichier"],"donnees":["données à manipuler"],"etats":[],"interactions":[],"cas_limites":[],"criteres":["critères de qualité vérifiables"]}. Sois précis et adapté à la demande.' },
-    { role: 'user', content: prompt }
+    { role: 'system', content: 'Produis un PLAN JSON détaillé : {"titre":"","description":"","raisonnement":["justification courte de chaque choix majeur, 2 à 4"],"fonctions":[6 à 10 fonctions concrètes],"structure_html":["blocs principaux du fichier"],"donnees":["données à manipuler"],"etats":[],"interactions":[],"cas_limites":[],"criteres":["critères de qualité vérifiables"]}. Sois précis, adapté à la demande et cohérent avec l\'analyse et la conception fournies.' },
+    { role: 'user', content: 'Demande : ' + prompt + reasoningCtx(a, d) }
   ], { role: 'fast', temp: 0.2, max: 2000 });
   try {
     const s = parseJson(raw);
     s.fonctions = s.fonctions || [prompt];
     s.criteres = s.criteres || [];
+    s.raisonnement = (Array.isArray(s.raisonnement) ? s.raisonnement : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4);
+    s.raisonnement.forEach(rz => workNote('Plan', rz.trim()));
     return s;
   } catch {
-    return { titre: prompt.slice(0, 40), fonctions: [prompt], criteres: [], _fallback: true };
+    return { titre: prompt.slice(0, 40), fonctions: [prompt], criteres: [], raisonnement: [], _fallback: true };
   }
 }
 
@@ -2014,6 +2091,7 @@ const W_ICO={
   search:'<path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>',
   shield:'<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/>',
   wrench:'<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75a4.5 4.5 0 0 1-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 1 1-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 0 1 6.336-4.486l-3.276 3.276a3.004 3.004 0 0 0 2.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.867 19.125h.008v.008h-.008v-.008Z"/>',
+  bulb:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/>',
   check:'<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>',
   dot:'<circle cx="12" cy="12" r="3.5"/>'
 };
@@ -2022,6 +2100,9 @@ function wsvg(k){
 }
 function groupIcon(t){
   t=(t||'').toLowerCase();
+  if(/auto-critique|revue/.test(t)) return 'shield';
+  if(/conception|architecture/.test(t)) return 'bulb';
+  if(/analyse|décomposition/.test(t)) return 'search';
   if(/recherche|find|search/.test(t)) return 'search';
   if(/lecture|read/.test(t)) return 'folder';
   if(/plan/.test(t)) return 'list';
