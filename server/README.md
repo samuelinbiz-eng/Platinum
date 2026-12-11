@@ -7,7 +7,35 @@ quotidien par utilisateur** (40 générations/jour par défaut).
 > ⚠️ Ne mets JAMAIS ta clé API dans `platinium.html` : un fichier côté client est
 > lisible par tout le monde. La clé ne vit que dans les secrets du Worker.
 
-## Déploiement (Cloudflare Workers, ~10 minutes)
+## Méthode SANS terminal (tableau de bord Cloudflare, ~10 min)
+
+Si tu préfères ne pas utiliser de ligne de commande, tout se fait sur
+[dash.cloudflare.com](https://dash.cloudflare.com) (compte gratuit) :
+
+1. **Créer le Worker** : menu **Workers & Pages → Create → Create Worker**,
+   nomme-le `platinium-proxy`, clique **Deploy**, puis **Edit code**.
+2. **Coller le code** : supprime tout le code d'exemple et colle le contenu
+   **complet** de `server/worker.js`, puis **Deploy**.
+3. **Créer le stockage des quotas** : menu **Storage & Databases → KV →
+   Create namespace**, nomme-le `QUOTA`.
+4. **Lier le KV au Worker** : page du Worker → **Settings → Bindings → Add →
+   KV namespace** → nom de la variable : `QUOTA`, namespace : `QUOTA` → Deploy.
+5. **Ajouter les variables** : **Settings → Variables and Secrets → Add** :
+
+   | Type | Nom | Valeur |
+   |---|---|---|
+   | Secret | `API_KEY` | ta clé API (CoArena, Groq… — jamais dans le code) |
+   | Text | `API_URL` | `https://coarena.ai/api/v1/chat/completions` |
+   | Text | `MODEL` | identifiant du modèle gratuit (ex. `GPT-6-luna` — vérifie le catalogue CoArena) |
+   | Text | `DAILY_LIMIT` | `40` |
+   | Text | `MAX_TOKENS` | `16000` |
+   | Text | `ALLOWED_ORIGIN` | `https://samuelinbiz-eng.github.io` |
+
+6. **Récupérer l'URL** : affichée sur la page du Worker
+   (`https://platinium-proxy.<ton-sous-domaine>.workers.dev`).
+7. Dans Platinium : **Paramètres → « Relais CORS — URL du Worker »** → colle-la.
+
+## Méthode avec terminal (wrangler, ~10 minutes)
 
 1. Installe et connecte l'outil :
    ```bash
