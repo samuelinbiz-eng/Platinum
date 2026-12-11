@@ -676,9 +676,10 @@
       <option value="groq">Groq</option>
       <option value="openrouter">OpenRouter</option>
       <option value="coarena">CoArena (gratuit)</option>
+      <option value="mistral">Mistral AI</option>
     </select>
     <label for="gKey">Clé API</label>
-    <input id="gKey" type="password" placeholder="gsk_…, sk-or-… ou clé CoArena" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
+    <input id="gKey" type="password" placeholder="gsk_…, sk-or-…, clé CoArena ou clé Mistral" autocomplete="off" oninput="keys[provider]=this.value.trim();persistAiConfig()">
     <label for="gModel">Modèle</label>
     <select id="gModel" onchange="pickModel(this.value)"></select>
     <p id="modelLive" style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.4"></p>
@@ -1305,6 +1306,19 @@ const PROVIDERS={
       ['baidu/ernie-5.5-flash-preview:free','ERNIE 5.5 Flash (preview)']
     ]
   },
+  mistral:{
+    url:'https://api.mistral.ai/v1/chat/completions',
+    fast:'mistral-small-latest',
+    fallback:'mistral-small-latest',
+    models:[
+      ['mistral-large-latest','Mistral Large (recommandé)'],
+      ['mistral-medium-latest','Mistral Medium'],
+      ['mistral-small-latest','Mistral Small (rapide)'],
+      ['magistral-small-latest','Magistral Small (raisonnement)'],
+      ['magistral-medium-latest','Magistral Medium (raisonnement)'],
+      ['codestral-latest','Codestral (code)']
+    ]
+  },
   /* CoArena : API compatible OpenAI, clé gratuite (30 requêtes/min, 2 en même temps). La liste des modèles est chargée depuis /models. */
   coarena:{
     url:'https://coarena.ai/api/v1/chat/completions',
@@ -1318,8 +1332,8 @@ function persistAiConfig(){
   writeStorage({provider:provider,keys:keys,models:models});
 }
 let provider=(stored.provider&&PROVIDERS[stored.provider])?stored.provider:'groq';
-const keys=Object.assign({groq:'',openrouter:'',coarena:''},stored.keys||{});
-const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:''},stored.models||{});
+const keys=Object.assign({groq:'',openrouter:'',coarena:'',mistral:''},stored.keys||{});
+const models=Object.assign({groq:'openai/gpt-oss-120b',openrouter:'openrouter/free',coarena:'',mistral:'mistral-large-latest'},stored.models||{});
 const RETIRED_GROQ={
   'llama-3.3-70b-versatile':'openai/gpt-oss-120b',
   'llama-3.1-8b-instant':'openai/gpt-oss-20b',
@@ -2165,13 +2179,14 @@ function syncGroup(g){
 function completeGroup(g){
   if(!g||g.dataset.done) return;
   g.dataset.done='1';
+  g.classList.add('closed');
   const t0=parseInt(g.dataset.t0||'0',10);
   const secs=t0?Math.max(1,Math.round((Date.now()-t0)/1000)):0;
   const c=g.querySelector('.cnt');
   if(c){
     const n=g.querySelectorAll('.work-detail').length;
     const base=n?('· '+n+' action'+(n>1?'s':'')):'';
-    c.textContent=(base?base+' · ':'')+(secs?secs+' s':'');
+        c.textContent=(base?base+' ':'')+(secs?secs+' s':'');
   }
 }
 function completePrevGroups(list){
@@ -2444,11 +2459,11 @@ $('create').onclick=async()=>{
   writeStorage({promptDraft:''});
   busy=true;
   thinkStart=Date.now();
+  addMsg('user',v);
   try{
     if(editing){
       const prop=lastBotQuestion();
       if(prop&&await confirmProposal(v,prop)){
-        addMsg('user',v);
         await editProject(cur,prop,null,true);
         return;
       }
@@ -2456,17 +2471,15 @@ $('create').onclick=async()=>{
     if(activeKey()){
       const intent=await detectIntent(v,editing);
       if(intent==='chat'){
-        addMsg('user',v);
         addMsg('bot',await chatReply(v,cur));
         return;
       }
       if(intent==='analyze'&&cur&&cur.code){
-        addMsg('user',v);
         addMsg('bot',await analyzeReply(v,cur));
         return;
       }
     }
-    if(editing) await editProject(cur,v);
+    if(editing) await editProject(cur,v,null,true);
     else await createProject(v);
   }finally{ busy=false; }
 };
@@ -2481,8 +2494,9 @@ async function createProject(v){
   };
   projects.unshift(p);
   currentRef=p;currentProject=p.title;
+  p.msgs=[{kind:'user',text:v}];
+  appendMsg('user',v,null);
   persistProjects();
-  addMsg('user',v);
   showTitle(p);
   if(activeKey()){
     setStatus('Préparation…');
